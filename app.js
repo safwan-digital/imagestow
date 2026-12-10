@@ -369,11 +369,34 @@ function resultBox(html) {
   r.innerHTML = html;
   return r;
 }
-function dlButton(blob, name, label) {
+/* The suggested file name is always editable (Safwan, 2026-12-10): every
+   download carries a small name field the user can change first. An emptied
+   field falls back to the suggested name; a name typed without an ending
+   gets the real ending put back, so the file still opens. */
+function cleanDlName(v, orig) {
+  let n = String(v || "").trim().replace(/[\\/:*?"<>|]/g, "-");
+  if (!n) return orig;
+  if (!/\.[a-z0-9]{2,5}$/i.test(n)) {
+    const dot = orig.lastIndexOf(".");
+    if (dot > 0) n += orig.slice(dot);
+  }
+  return n;
+}
+function dlButton(blob, name, label, btnClass) {
+  const wrap = document.createElement("span");
+  wrap.className = "dlwrap";
+  const input = document.createElement("input");
+  input.type = "text"; input.className = "dlname"; input.value = name;
+  input.setAttribute("aria-label", "File name — you can change it");
+  input.title = "You can change the file name";
   const a = document.createElement("a");
-  a.className = "btn"; a.textContent = label || ("Download " + name);
-  a.href = URL.createObjectURL(blob); a.download = name;
-  return a;
+  a.className = btnClass || "btn";
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.textContent = label || "Download";
+  a.addEventListener("click", () => { a.download = cleanDlName(input.value, name); });
+  wrap.append(input, a);
+  return wrap;
 }
 function statsHtml(items) {
   return '<div class="stats">' + items.map(it => "<div><b>" + it[1] + "</b><span>" + it[0] + "</span></div>").join("") + "</div>";
@@ -664,12 +687,20 @@ function renderBulkResults(results, failures, zipName) {
       row.appendChild(ph);
     }
     const info = document.createElement("div"); info.className = "qinfo";
-    const nm = document.createElement("div"); nm.className = "qname"; nm.textContent = res.name;
+    const nm = document.createElement("input");
+    nm.type = "text"; nm.className = "dlname"; nm.value = res.name;
+    nm.setAttribute("aria-label", "File name — you can change it");
+    nm.title = "You can change the file name";
+    res.nameInput = nm;
     const mt = document.createElement("div"); mt.className = "qmeta";
     mt.textContent = fmtBytes(res.file.size) + " → " + fmtBytes(res.blob.size) + (res.note ? " · " + res.note : "");
     info.append(nm, mt);
-    const dl = dlButton(res.blob, res.name, "Download");
+    const dl = document.createElement("a");
     dl.className = "btn secondary";
+    dl.href = URL.createObjectURL(res.blob);
+    dl.download = res.name;
+    dl.textContent = "Download";
+    dl.addEventListener("click", () => { dl.download = cleanDlName(nm.value, res.name); });
     row.append(info, dl);
     r.appendChild(row);
   });
@@ -691,7 +722,7 @@ function renderBulkResults(results, failures, zipName) {
       const zip = new window.JSZip();
       const used = {};
       results.forEach(res => {
-        let name = res.name;
+        let name = cleanDlName(res.nameInput ? res.nameInput.value : res.name, res.name);
         if (used[name]) {
           const dot = name.lastIndexOf(".");
           let n = 2;
@@ -1867,7 +1898,7 @@ const IMPL = {
         const r = resultBox('<p class="saved">Your icons are ready.</p><div class="dl-list" id="favList"></div>');
         const list = $("#favList", r);
         if (s < 512) { const n = document.createElement("p"); n.className = "note"; n.textContent = "Your image is " + img.naturalWidth + " × " + img.naturalHeight + " px, so the bigger icons are enlarged copies and may look soft. For crisp icons, start from an image at least 512 × 512 px."; r.appendChild(n); }
-        sizes.forEach(sz => { const b = dlButton(blobs[sz], "imagestow-favicon-" + sz + ".png", "Download " + sz + " × " + sz); b.className = "btn secondary"; list.appendChild(b); });
+        sizes.forEach(sz => { list.appendChild(dlButton(blobs[sz], "imagestow-favicon-" + sz + ".png", "Download " + sz + " × " + sz, "btn secondary")); });
         const zipBtn = document.createElement("button");
         zipBtn.className = "btn"; zipBtn.textContent = "Download all as ZIP";
         zipBtn.addEventListener("click", async () => {

@@ -147,3 +147,8 @@ footer.site a:hover{color:var(--ink)}
 .rrow .btn{flex:none}
 .zipwrap{margin-top:14px;display:grid;gap:8px}
 @media(max-width:560px){.rrow{flex-wrap:wrap}.rrow .btn{width:100%}}
+
+/* editable download names (v1.6.1) */
+.dlwrap{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:100%}
+.dlname{flex:1 1 210px;min-width:0;min-height:48px;border-radius:var(--r-pill);border:1px solid var(--card-stroke);background:var(--card-solid);color:var(--ink);font-size:var(--fs-3);padding:8px 16px}
+.rrow .dlname{width:100%;flex:none;min-height:40px;padding:6px 12px;border-radius:var(--r-sm);margin-bottom:2px}

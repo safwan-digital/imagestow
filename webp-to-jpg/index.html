@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=152">
+<link rel="stylesheet" href="../styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -79,7 +79,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WebP to JPG — ImageStow","url":"https://imagestow.com/webp-to-jpg/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Convert WebP to JPG free in your browser, so any app, form or older program can open it. No sign-up, no upload — your image never leaves your device.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}},{"@context":"https://schema.org","@type":"HowTo","name":"How to turn a WebP image into a JPG","step":[{"@type":"HowToStep","position":1,"text":"Add your WebP image."},{"@type":"HowToStep","position":2,"text":"Set the quality if you like."},{"@type":"HowToStep","position":3,"text":"Press Convert to JPG and download."}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why do websites give me WebP files?","acceptedAnswer":{"@type":"Answer","text":"WebP files are smaller, so sites serve them to load faster. Some apps and forms still cannot open them — JPG fixes that."}},{"@type":"Question","name":"Is WebP to JPG free here?","acceptedAnswer":{"@type":"Answer","text":"Yes, completely free with no account and no watermark."}},{"@type":"Question","name":"What happens to transparency?","acceptedAnswer":{"@type":"Answer","text":"JPG has no transparency, so see-through areas are filled with white."}},{"@type":"Question","name":"Are my files uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The conversion runs in your browser; nothing is sent anywhere."}}]}]</script>
 </head>
-<body data-tool="webp-to-jpg">
+<body data-tool="webp-to-jpg" data-multi="1">
 <header class="site"><div class="wrap">
 <a class="logo" href="../"><img src="../logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="../#tools">All tools</a><a class="nav-extra" href="../compress-image/">Compress</a><a class="nav-extra" href="../heic-to-jpg/">HEIC to JPG</a><a href="../about/">About</a><a href="../privacy/">Privacy</a>
@@ -90,13 +90,14 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <h1>WebP to JPG</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>Saved a picture from the web and it came as WebP? Add it here and ImageStow turns it into a JPG in your browser — the format every app, form and older program accepts. Transparent areas go on white. Nothing is uploaded.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
-<span class="big">Tap to choose an image, or drop it here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
-<input type="file" id="fileInput" accept=".webp,image/webp">
+<span class="big">Tap to choose images, or drop them here</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<input type="file" id="fileInput" accept=".webp,image/webp" multiple>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <div class="preview"><img id="previewImg" alt="Preview of your image"></div>
+<div class="queue hidden" id="bulkQueue"></div>
 <div class="controls"><div class="ctl"><label for="quality">Quality: <span class="val" id="qualityVal">92%</span></label><input type="range" id="quality" min="10" max="100" value="92"></div><button class="btn" id="runBtn">Convert to JPG</button></div>
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
@@ -118,5 +119,5 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=152"></script>
+<script src="../app.js?v=160"></script>
 </body></html>

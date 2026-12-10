@@ -60,7 +60,7 @@ ${ogUrl}
 <link rel="icon" href="${P}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="${P}favicon-32.png">
 <link rel="apple-touch-icon" href="${P}apple-touch-icon.png">
-<link rel="stylesheet" href="${P}styles.css?v=152">
+<link rel="stylesheet" href="${P}styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -141,7 +141,7 @@ function footer(P) {
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="${P}tools-data.js"></script>
-<script src="${P}app.js?v=152"></script>
+<script src="${P}app.js?v=160"></script>
 </body></html>`;
 }
 
@@ -228,10 +228,13 @@ function toolPage(t) {
   ];
   const preview = CANVAS_UI.has(t.ui)
     ? '<canvas id="stage" aria-label="Your image — work area"></canvas>'
-    : t.ui === "bulk" || t.ui === "pdf" ? '<div class="thumbs" id="thumbs"></div>'
+    : t.ui === "bulk" || t.ui === "pdf" ? '<div class="queue hidden" id="bulkQueue"></div>'
     : '<img id="previewImg" alt="Preview of your image">';
+  const bulkHint = t.multiple && t.ui !== "pdf" && t.ui !== "bulk"
+    ? " Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all."
+    : "";
   return head({ title: t.title, meta: t.meta, url, ld, cspEval: t.slug === "heic-to-jpg" || t.slug === "heic-to-svg" }, "../") + `
-<body data-tool="${t.slug}">
+<body data-tool="${t.slug}"${t.multiple ? ' data-multi="1"' : ""}>
 ${header(HPFX)}
 <main>
 <div class="tool-head">
@@ -239,12 +242,13 @@ ${header(HPFX)}
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose ${t.multiple ? "images" : "an image"}, or drop ${t.multiple ? "them" : "it"} here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.${bulkHint}</span>
 <input type="file" id="fileInput" accept="${t.accept}"${t.multiple ? " multiple" : ""}>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <div class="preview">${preview}</div>
+${t.multiple && t.ui !== "bulk" && t.ui !== "pdf" ? '<div class="queue hidden" id="bulkQueue"></div>' : ""}
 <div class="controls">${CONTROLS[t.ui](t)}</div>
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
@@ -270,7 +274,7 @@ function homePage() {
     return `<section class="cat" id="cat-${c.id}"><h2>${c.name}</h2><p>${c.blurb}</p><div class="grid">${cards}</div></section>`;
   }).join("\n");
   return head({ title: "ImageStow — Free Image Tools Online, Private by Design", meta: "Free image tools — compress, resize, convert, edit and clean images right in your browser. Private by design: files never leave your device. No sign-up.", url, ld, cspEval: true }, "") + `
-<body data-tool="home-convert">
+<body data-tool="home-convert" data-multi="1">
 ${header(HPFX)}
 <main>
 <div class="hero">
@@ -282,14 +286,15 @@ ${header(HPFX)}
 <h2>Convert an image, right here</h2>
 <p class="note hc-sub">Add any image — the tool reads the file itself to work out what it really is, then makes the format you need. JPG, PNG, WebP, PDF, or an SVG traced from your picture.</p>
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
-<span class="big">Tap to choose an image, or drop it here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
-<input type="file" id="fileInput" accept="image/*,.heic,.heif">
+<span class="big">Tap to choose images, or drop them here</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are converted in bulk, with a download for each plus one ZIP for all.</span>
+<input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <p class="note" id="detectLine"></p>
 <div class="preview"><img id="previewImg" alt="Preview of your image"></div>
+<div class="queue hidden" id="bulkQueue"></div>
 <div class="controls">
 <div class="ctl"><label for="outFormat">Convert to</label><select id="outFormat"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option><option value="application/pdf">PDF</option><option value="image/svg+xml">SVG — traced drawing</option></select></div>
 <div class="ctl" id="qualityWrap"><label for="quality">Quality: <span class="val" id="qualityVal">92%</span></label><input type="range" id="quality" min="10" max="100" value="92"></div>
@@ -339,7 +344,7 @@ write("privacy/index.html", prosePage("privacy", "Privacy — How ImageStow Hand
 <p><strong>Your images are never uploaded.</strong> Every ImageStow tool runs inside your web browser, on your device. When you pick an image, your browser reads it, does the work in the page, and gives you the result to download. No copy of your image is sent to us or stored anywhere.</p>
 <h2>What does leave your device</h2>
 <p>Only program code, never your files:</p>
-<ul><li>The pages, design and tool code of this website itself.</li><li>On a few tools only, a well-known open-source library is loaded once so your browser can do the job: the HEIC reader (the HEIC tools and the homepage converter), the PDF maker (Images to PDF and the homepage converter), the ZIP maker (Bulk Compress and Favicon Generator), and the image tracer (the Convert to SVG tools and the homepage converter), which is part of this website itself. These libraries run on your device; they do not receive your images.</li></ul>
+<ul><li>The pages, design and tool code of this website itself.</li><li>On a few tools only, a well-known open-source library is loaded once so your browser can do the job: the HEIC reader (the HEIC tools and the homepage converter), the PDF maker (Images to PDF and the homepage converter), the ZIP maker (whenever you download many results as one ZIP), and the image tracer (the Convert to SVG tools and the homepage converter), which is part of this website itself. These libraries run on your device; they do not receive your images.</li></ul>
 <h2>What we store</h2>
 <p>One small setting on your device: your light/dark theme choice, kept in your browser's local storage. There are no accounts and no sign-ups, and we show no advertising. The visit counters below do set cookies of their own, run by Google and Microsoft.</p>
 <h2>Counting visits</h2>
@@ -348,7 +353,7 @@ write("privacy/index.html", prosePage("privacy", "Privacy — How ImageStow Hand
 <h2>Error reports</h2>
 <p>If a tool breaks in your browser, a service called <strong>Sentry</strong> sends us a short technical report about the error itself, so we can fix it: what kind of error happened, the page it happened on, and the kind of browser. Before anything is sent, the report is cleaned in your browser — web addresses are stripped of everything after the question mark, request headers and any user details are removed, and no personal data is sent. <strong>Your images are never part of an error report either</strong> — no picture, no file contents, no file name. Like the visit counters, error reporting only starts once you first interact with the page, or shortly after it has finished loading.</p>
 <h2>The ImageStow browser extension</h2>
-<p>The ImageStow extension for Chrome follows the same rule as this website. It converts and resizes images entirely inside your browser, on your device. It collects no personal information, shows no advertising and carries no analytics or tracking of any kind. The only things it keeps are two small preferences stored on your device — the last output format you chose and your light or dark theme. When you right-click an image and send it to ImageStow, the extension fetches that one image so it can work on it locally; the image is never sent to us or to anyone else.</p>
+<p>The ImageStow extension for Chrome follows the same rule as this website. It converts and resizes images entirely inside your browser, on your device. It collects no personal information, shows no advertising and carries no analytics or tracking of any kind. The only things it keeps are small preferences stored on your device — your light or dark theme and whether its Convert button shows on web images. When you right-click an image and send it to ImageStow, the extension fetches that one image so it can work on it locally; the image is never sent to us or to anyone else.</p>
 <h2>When you close the tab</h2>
 <p>The images you were working on are gone with it. Your downloads are yours — check them before sharing, because a downloaded copy carries whatever you put in it.</p>
 <p>Questions? Write to <a href="mailto:info@safwan.digital">info@safwan.digital</a>.</p>`));
@@ -357,7 +362,7 @@ write("about/index.html", prosePage("about", "About ImageStow — Free Image Too
 <p>ImageStow is a free set of image tools that runs entirely in your browser: compress, resize, convert, edit and clean up images without uploading them anywhere.</p>
 <p>It was built because the popular free tools all ask for the same thing — your photo, uploaded to their server, often with a batch limit or a sign-up wall. Your photos are personal. A picture of your ID, your product, your family should not need a trip to a stranger's server just to make it smaller.</p>
 <h2>What you can do here</h2>
-<p>There are 32 tools in four groups. Convert changes a picture from one format to another — including iPhone HEIC photos opened as normal JPGs, a set of images packed into one PDF, and pictures traced into SVG vectors. Compress and Resize make a file smaller in weight or in pixels, down to an exact target size when a form demands one. Edit covers the everyday fixes: crop, rotate, a watermark with your own words, and blurring the parts a photo should not show. Privacy and Utility starts with the tools most people did not know they needed — seeing the hidden camera and location details inside a photo, and removing them before you share it.</p>
+<p>There are 32 tools in four groups. Convert changes a picture from one format to another — including iPhone HEIC photos opened as normal JPGs, a set of images packed into one PDF, and pictures traced into SVG vectors. Compress and Resize make a file smaller in weight or in pixels, down to an exact target size when a form demands one. Edit covers the everyday fixes: crop, rotate, a watermark with your own words, and blurring the parts a photo should not show. Privacy and Utility starts with the tools most people did not know they needed — seeing the hidden camera and location details inside a photo, and removing them before you share it. Most tools also work in bulk: add many images at once, set your options once, then download each result on its own or all of them in one ZIP — with no batch limit, because the work happens on your device, not on a server that needs rationing.</p>
 <h2>How it works</h2>
 <p>There is no server doing the work. When you pick a file, your own browser reads it, the tool runs in the page, and the result comes back to you as a download. Close the tab and the picture is gone from the page's memory. That design has honest limits: a browser cannot read every rare file variant — a few kinds of HEIC photo are the known example — and very large files depend on how much memory your device has. When a tool here cannot do something, it says so plainly instead of pretending.</p>
 <h2>What is coming</h2>

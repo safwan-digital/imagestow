@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=152">
+<link rel="stylesheet" href="../styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -79,7 +79,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"HEIC to SVG — ImageStow","url":"https://imagestow.com/heic-to-svg/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Convert iPhone HEIC photos to SVG free in your browser. The picture is traced into vector shapes — a flat, poster-style drawing. No sign-up, no upload.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}},{"@context":"https://schema.org","@type":"HowTo","name":"How to turn a HEIC photo into an SVG","step":[{"@type":"HowToStep","position":1,"text":"Add your HEIC photo from your iPhone."},{"@type":"HowToStep","position":2,"text":"Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail."},{"@type":"HowToStep","position":3,"text":"Press Convert to SVG and download."}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is HEIC to SVG free here?","acceptedAnswer":{"@type":"Answer","text":"Yes — free, no account, no watermark."}},{"@type":"Question","name":"Why does my photo look like a poster?","acceptedAnswer":{"@type":"Answer","text":"Tracing rebuilds a picture from a limited set of colours and shapes, and a photo holds millions of each. The SVG is a flat, poster-style drawing of your photo. If you need the photo itself as a normal picture, use HEIC to JPG instead."}},{"@type":"Question","name":"Why did my HEIC file fail?","acceptedAnswer":{"@type":"Answer","text":"A few HEIC variants (some live photos and burst shots) cannot be read in a browser. Open the photo in the Photos app, share it as JPG, then use JPG to SVG on that copy."}},{"@type":"Question","name":"Are my photos uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The reading and tracing happen in your browser. A small reader library is downloaded once so your browser can read HEIC — your photo itself never leaves your device."}}]}]</script>
 </head>
-<body data-tool="heic-to-svg">
+<body data-tool="heic-to-svg" data-multi="1">
 <header class="site"><div class="wrap">
 <a class="logo" href="../"><img src="../logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="../#tools">All tools</a><a class="nav-extra" href="../compress-image/">Compress</a><a class="nav-extra" href="../heic-to-jpg/">HEIC to JPG</a><a href="../about/">About</a><a href="../privacy/">Privacy</a>
@@ -90,13 +90,14 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <h1>HEIC to SVG</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>Add an iPhone HEIC photo and ImageStow reads it, then traces it into an SVG in your browser — the picture is redrawn as shapes. A photo comes out as a flat, poster-style drawing, not a photo; simple pictures trace cleanly. Big photos can take a few seconds. Nothing is uploaded.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
-<span class="big">Tap to choose an image, or drop it here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
-<input type="file" id="fileInput" accept=".heic,.heif">
+<span class="big">Tap to choose images, or drop them here</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<input type="file" id="fileInput" accept=".heic,.heif" multiple>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <div class="preview"><img id="previewImg" alt="Preview of your image"></div>
+<div class="queue hidden" id="bulkQueue"></div>
 <div class="controls"><div class="ctl"><label for="colours">Colours: <span class="val" id="coloursVal">16</span></label><input type="range" id="colours" min="2" max="32" value="16"></div>
 <p class="note">This tool traces your picture — it redraws it as shapes. Fewer colours give a cleaner, simpler SVG; more colours keep more detail. Logos, icons and flat graphics trace best; a photo becomes a flat, poster-style drawing. The tracing library loads once, only on this tool.</p>
 <p class="note">The HEIC reader library loads once, only on this tool. Large photos can take a few seconds.</p>
@@ -121,5 +122,5 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=152"></script>
+<script src="../app.js?v=160"></script>
 </body></html>

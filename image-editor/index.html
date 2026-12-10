@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=152">
+<link rel="stylesheet" href="../styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -79,7 +79,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Image Editor — ImageStow","url":"https://imagestow.com/image-editor/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Edit images free in your browser: brightness, contrast, filters, crop, rotate, flip and text, with a live preview. No sign-up, no upload, no watermark.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}},{"@context":"https://schema.org","@type":"HowTo","name":"How to edit an image","step":[{"@type":"HowToStep","position":1,"text":"Add your image."},{"@type":"HowToStep","position":2,"text":"Adjust the sliders, crop, rotate and add text — watch the live preview."},{"@type":"HowToStep","position":3,"text":"Press Download edited image for the full-size copy."}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is this image editor free?","acceptedAnswer":{"@type":"Answer","text":"Yes — free, no account, no watermark."}},{"@type":"Question","name":"Does editing lower the quality?","acceptedAnswer":{"@type":"Answer","text":"The download is made from your full-size original with your edits applied, saved as a high-quality JPG. The preview is smaller, just for speed."}},{"@type":"Question","name":"Can I undo an edit?","acceptedAnswer":{"@type":"Answer","text":"Every change is a setting, not a permanent change — move the slider back, or pick “None” for the filter, and the preview updates. Nothing is final until you download."}},{"@type":"Question","name":"Are my images uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Editing happens in your browser; your image never leaves your device."}}]}]</script>
 </head>
-<body data-tool="image-editor">
+<body data-tool="image-editor" data-multi="1">
 <header class="site"><div class="wrap">
 <a class="logo" href="../"><img src="../logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="../#tools">All tools</a><a class="nav-extra" href="../compress-image/">Compress</a><a class="nav-extra" href="../heic-to-jpg/">HEIC to JPG</a><a href="../about/">About</a><a href="../privacy/">Privacy</a>
@@ -90,13 +90,14 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <h1>Image Editor</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>One editor for the everyday fixes: brighten a dark photo, add contrast, crop to a shape, rotate, flip, apply a filter and put words on the picture — with a live preview as you work, all in your browser. Nothing is uploaded, and the download is full size.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
-<span class="big">Tap to choose an image, or drop it here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
-<input type="file" id="fileInput" accept="image/*">
+<span class="big">Tap to choose images, or drop them here</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<input type="file" id="fileInput" accept="image/*" multiple>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <div class="preview"><canvas id="stage" aria-label="Your image — work area"></canvas></div>
+<div class="queue hidden" id="bulkQueue"></div>
 <div class="controls"><div class="ctl-row"><div class="ctl"><label for="bright">Brightness: <span class="val" id="brightVal">100%</span></label><input type="range" id="bright" min="40" max="160" value="100"></div>
 <div class="ctl"><label for="contrast">Contrast: <span class="val" id="contrastVal">100%</span></label><input type="range" id="contrast" min="40" max="160" value="100"></div></div>
 <div class="ctl-row"><div class="ctl"><label for="sat">Colour: <span class="val" id="satVal">100%</span></label><input type="range" id="sat" min="0" max="200" value="100"></div>
@@ -128,5 +129,5 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=152"></script>
+<script src="../app.js?v=160"></script>
 </body></html>

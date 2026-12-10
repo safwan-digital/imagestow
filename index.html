@@ -22,7 +22,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=152">
+<link rel="stylesheet" href="styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -79,7 +79,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ImageStow","url":"https://imagestow.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free image tools — compress, resize, convert and edit images right in your browser. Private by design: files never leave your device. No sign-up.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}}]</script>
 </head>
-<body data-tool="home-convert">
+<body data-tool="home-convert" data-multi="1">
 <header class="site"><div class="wrap">
 <a class="logo" href="./"><img src="logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="#tools">All tools</a><a class="nav-extra" href="compress-image/">Compress</a><a class="nav-extra" href="heic-to-jpg/">HEIC to JPG</a><a href="about/">About</a><a href="privacy/">Privacy</a>
@@ -95,14 +95,15 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <h2>Convert an image, right here</h2>
 <p class="note hc-sub">Add any image — the tool reads the file itself to work out what it really is, then makes the format you need. JPG, PNG, WebP, PDF, or an SVG traced from your picture.</p>
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
-<span class="big">Tap to choose an image, or drop it here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
-<input type="file" id="fileInput" accept="image/*,.heic,.heif">
+<span class="big">Tap to choose images, or drop them here</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are converted in bulk, with a download for each plus one ZIP for all.</span>
+<input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <p class="note" id="detectLine"></p>
 <div class="preview"><img id="previewImg" alt="Preview of your image"></div>
+<div class="queue hidden" id="bulkQueue"></div>
 <div class="controls">
 <div class="ctl"><label for="outFormat">Convert to</label><select id="outFormat"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option><option value="application/pdf">PDF</option><option value="image/svg+xml">SVG — traced drawing</option></select></div>
 <div class="ctl" id="qualityWrap"><label for="quality">Quality: <span class="val" id="qualityVal">92%</span></label><input type="range" id="quality" min="10" max="100" value="92"></div>
@@ -160,5 +161,5 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="tools-data.js"></script>
-<script src="app.js?v=152"></script>
+<script src="app.js?v=160"></script>
 </body></html>

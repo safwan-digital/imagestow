@@ -16,7 +16,7 @@ const TOOLS = [
     answer: "Drop in a JPG and ImageStow rewrites it as a PNG right in your browser. The picture looks exactly the same; PNG just stores it in a different way, which suits logos, screenshots and anything that needs a transparent background later. Nothing is uploaded.",
     steps: ["Add your JPG image.", "Press Convert to PNG.", "Download your PNG copy."],
     faqs: [["Is JPG to PNG free here?", "Yes. It is completely free, with no account and no watermark."], ["Are my photos uploaded?", "No. The conversion happens in your browser, on your device. Your photo is never sent anywhere."], ["Will the PNG look better than the JPG?", "No — converting cannot add detail back. The picture looks the same; the file is just stored as PNG, and it is often larger."], ["When should I use PNG instead of JPG?", "For screenshots, logos, text and graphics with sharp edges, or when you need transparency. For photos, JPG is usually smaller."]],
-    related: ["png-to-jpg", "jpg-to-webp", "compress-image"], accept: ".jpg,.jpeg,image/jpeg", ui: "convert", out: "image/png" },
+    related: ["png-to-jpg", "jpg-to-webp", "compress-image"], accept: ".jpg,.jpeg,image/jpeg", multiple: true, ui: "convert", out: "image/png" },
 
   { slug: "png-to-jpg", cat: "convert", name: "PNG to JPG", icon: "img-arrow",
     desc: "Turn a PNG into a smaller JPG photo.",
@@ -26,7 +26,7 @@ const TOOLS = [
     answer: "Add a PNG and ImageStow turns it into a JPG in your browser — usually a much smaller file that uploads anywhere. Transparent areas are placed on white, because JPG cannot store see-through parts. Your file never leaves your device.",
     steps: ["Add your PNG image.", "Set the quality if you like — 92% suits most photos.", "Press Convert to JPG and download."],
     faqs: [["Is PNG to JPG free here?", "Yes, completely free, with no account and no watermark."], ["What happens to transparent parts?", "JPG cannot store transparency, so see-through areas are filled with white."], ["Why is the JPG smaller?", "JPG is made for photos. It squeezes the picture in a way our eyes barely notice, so files are often several times smaller than PNG."], ["Are my files uploaded?", "No. Everything runs in your browser. Your image is never sent to a server."]],
-    related: ["jpg-to-png", "png-to-webp", "compress-image"], accept: ".png,image/png", ui: "convert", out: "image/jpeg", q: true },
+    related: ["jpg-to-png", "png-to-webp", "compress-image"], accept: ".png,image/png", multiple: true, ui: "convert", out: "image/jpeg", q: true },
 
   { slug: "jpg-to-webp", cat: "convert", name: "JPG to WebP", icon: "img-arrow",
     desc: "Make a JPG about 30% smaller as WebP.",
@@ -36,7 +36,7 @@ const TOOLS = [
     answer: "Drop in a JPG and ImageStow makes a WebP copy in your browser. WebP is the modern web format — at the same quality it is typically 25–35% smaller than JPG, so your pages load faster. Every current browser shows WebP. Nothing is uploaded.",
     steps: ["Add your JPG image.", "Set the quality — 85% is a good balance for websites.", "Press Convert to WebP and download."],
     faqs: [["Is JPG to WebP free here?", "Yes. Free, no account, no watermark."], ["How much smaller is WebP?", "Usually 25–35% smaller than the same photo as JPG at the same quality. Exact savings depend on the photo."], ["Does every browser support WebP?", "Yes, all modern browsers — Chrome, Safari, Edge and Firefox — display WebP."], ["Are my photos uploaded?", "No. The conversion runs in your browser; your photo never leaves your device."]],
-    related: ["png-to-webp", "jpg-to-png", "compress-image"], accept: ".jpg,.jpeg,image/jpeg", ui: "convert", out: "image/webp", q: true },
+    related: ["png-to-webp", "jpg-to-png", "compress-image"], accept: ".jpg,.jpeg,image/jpeg", multiple: true, ui: "convert", out: "image/webp", q: true },
 
   { slug: "png-to-webp", cat: "convert", name: "PNG to WebP", icon: "img-arrow",
     desc: "Shrink a PNG as a WebP, keeping transparency.",
@@ -46,7 +46,7 @@ const TOOLS = [
     answer: "Add a PNG and ImageStow converts it to WebP in your browser. WebP keeps the transparent background your PNG has, but the file is usually far smaller — ideal for logos and product shots on a website. Your image is never uploaded.",
     steps: ["Add your PNG image.", "Set the quality if you like.", "Press Convert to WebP and download."],
     faqs: [["Does WebP keep transparency?", "Yes. Like PNG, WebP can store see-through areas, so logos and cut-outs stay clean."], ["Is PNG to WebP free here?", "Yes — free, no account, no watermark."], ["How much smaller will it be?", "Often 30–60% smaller than the PNG, depending on the picture. Screenshots with flat colours shrink the most."], ["Are my files uploaded?", "No. Everything happens in your browser, on your device."]],
-    related: ["jpg-to-webp", "png-to-jpg", "compress-image"], accept: ".png,image/png", ui: "convert", out: "image/webp", q: true },
+    related: ["jpg-to-webp", "png-to-jpg", "compress-image"], accept: ".png,image/png", multiple: true, ui: "convert", out: "image/webp", q: true },
 
   { slug: "webp-to-jpg", cat: "convert", name: "WebP to JPG", icon: "img-arrow",
     desc: "Turn a WebP image into a JPG anyone can open.",
@@ -56,7 +56,7 @@ const TOOLS = [
     answer: "Saved a picture from the web and it came as WebP? Add it here and ImageStow turns it into a JPG in your browser — the format every app, form and older program accepts. Transparent areas go on white. Nothing is uploaded.",
     steps: ["Add your WebP image.", "Set the quality if you like.", "Press Convert to JPG and download."],
     faqs: [["Why do websites give me WebP files?", "WebP files are smaller, so sites serve them to load faster. Some apps and forms still cannot open them — JPG fixes that."], ["Is WebP to JPG free here?", "Yes, completely free with no account and no watermark."], ["What happens to transparency?", "JPG has no transparency, so see-through areas are filled with white."], ["Are my files uploaded?", "No. The conversion runs in your browser; nothing is sent anywhere."]],
-    related: ["webp-to-png", "jpg-to-webp", "compress-image"], accept: ".webp,image/webp", ui: "convert", out: "image/jpeg", q: true },
+    related: ["webp-to-png", "jpg-to-webp", "compress-image"], accept: ".webp,image/webp", multiple: true, ui: "convert", out: "image/jpeg", q: true },
 
   { slug: "webp-to-png", cat: "convert", name: "WebP to PNG", icon: "img-arrow",
     desc: "Turn a WebP image into a PNG, keeping transparency.",
@@ -66,7 +66,7 @@ const TOOLS = [
     answer: "Add a WebP image and ImageStow rewrites it as PNG in your browser. PNG keeps any transparent areas and works in every editor and office app. The file will usually be bigger than the WebP — that is normal. Your image never leaves your device.",
     steps: ["Add your WebP image.", "Press Convert to PNG.", "Download your PNG copy."],
     faqs: [["Is WebP to PNG free here?", "Yes — free, no account, no watermark."], ["Does it keep transparency?", "Yes. Transparent areas in the WebP stay transparent in the PNG."], ["Why is the PNG bigger?", "PNG stores pictures in a way that keeps every detail, which makes larger files than WebP. That is expected."], ["Are my files uploaded?", "No. Everything runs in your browser on your device."]],
-    related: ["webp-to-jpg", "png-to-webp", "png-to-jpg"], accept: ".webp,image/webp", ui: "convert", out: "image/png" },
+    related: ["webp-to-jpg", "png-to-webp", "png-to-jpg"], accept: ".webp,image/webp", multiple: true, ui: "convert", out: "image/png" },
 
   { slug: "heic-to-jpg", cat: "convert", name: "HEIC to JPG", icon: "phone",
     desc: "Open iPhone HEIC photos as normal JPGs.",
@@ -83,7 +83,7 @@ const TOOLS = [
       { h: "Your photos stay on your device", blocks: [["p", "iPhone photos are often the most personal files a person owns — family, children, documents photographed for safekeeping. Sending them to a conversion server means copies you cannot control. Here there is no server in the loop: the reader library is just code, it runs in your tab, and your photo is never sent anywhere."]] },
       { h: "Common problems and fixes", blocks: [["ul", ["The conversion failed — a few HEIC variants, including some Live Photos, burst shots and depth photos, cannot be decoded in a browser at all. Open the photo in your Photos app and share or export it as JPG there, or convert a screenshot of it.", "The JPG looks a little less vivid — some iPhone photos are captured in a wider range of colors than standard screens show, and the JPG is made for those standard screens. The difference is small, and the file opens everywhere, which is the point of converting.", "It took a few seconds — big photos, especially from newer iPhones, hold a lot of pixels, and the decoding happens on your device rather than on a fast server. Give it a moment; nothing is stuck in an upload queue."]]] }
     ],
-    related: ["jpg-to-png", "compress-image", "images-to-pdf"], accept: ".heic,.heif", ui: "heic", q: true },
+    related: ["jpg-to-png", "compress-image", "images-to-pdf"], accept: ".heic,.heif", multiple: true, ui: "heic", q: true },
 
   { slug: "svg-to-png", cat: "convert", name: "SVG to PNG", icon: "shapes",
     desc: "Turn an SVG logo or icon into a PNG at any size.",
@@ -93,7 +93,7 @@ const TOOLS = [
     answer: "Add an SVG logo or icon and ImageStow turns it into a PNG at the exact width you pick, in your browser. SVG scales cleanly, so the PNG comes out sharp at any size — handy for app icons, documents and sites that will not take SVG. Nothing is uploaded.",
     steps: ["Add your SVG file.", "Type the PNG width you need — the height follows automatically.", "Press Convert to PNG and download."],
     faqs: [["Is SVG to PNG free here?", "Yes — free, no account, no watermark."], ["What size should I pick?", "For a website logo, 512–1024 px wide is plenty. For print or app icons, go bigger — SVG stays sharp at any size."], ["Can I keep the transparent background?", "Yes. Choose “Transparent” and the PNG keeps the see-through background. Choose white if the place you are uploading to shows black boxes instead."], ["My SVG has no size — what happens?", "The tool reads the SVG's viewBox to work out its shape. If your file has neither a size nor a viewBox, add one in your SVG editor first."]],
-    related: ["png-to-svg", "favicon-generator", "png-to-jpg"], accept: ".svg,image/svg+xml", ui: "svg" },
+    related: ["png-to-svg", "favicon-generator", "png-to-jpg"], accept: ".svg,image/svg+xml", multiple: true, ui: "svg" },
 
   { slug: "webp-to-svg", cat: "convert", name: "WebP to SVG", icon: "shapes",
     desc: "Turn a WebP image into an SVG vector file.",
@@ -103,7 +103,7 @@ const TOOLS = [
     answer: "Add a WebP image and ImageStow traces it into an SVG in your browser — the picture is redrawn as shapes, so the SVG stays sharp at any size. Tracing suits logos, icons and flat graphics best; a photo comes out as a flat, poster-style drawing. Nothing is uploaded.",
     steps: ["Add your WebP image.", "Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail.", "Press Convert to SVG and download."],
     faqs: [["Is WebP to SVG free here?", "Yes — free, no account, no watermark."], ["How is this different from the other converters?", "The other converters keep the same pixels and change the file type. SVG has no pixels — it is made of shapes. So this tool traces your picture, redrawing it as shapes that stay sharp at any size."], ["Why does my photo look like a poster?", "Tracing rebuilds a picture from a limited set of colours and shapes. Logos and flat graphics trace cleanly; photos come out as a flat, poster-style drawing. Raise the colours for more detail, or keep the photo as WebP if you need it to look like a photo."], ["Are my files uploaded?", "No. The tracing happens in your browser, on your device."]],
-    related: ["webp-to-png", "webp-to-jpg", "svg-to-png"], accept: ".webp,image/webp", ui: "tosvg" },
+    related: ["webp-to-png", "webp-to-jpg", "svg-to-png"], accept: ".webp,image/webp", multiple: true, ui: "tosvg" },
 
   { slug: "png-to-svg", cat: "convert", name: "PNG to SVG", icon: "shapes",
     desc: "Turn a PNG image into an SVG vector file.",
@@ -113,7 +113,7 @@ const TOOLS = [
     answer: "Add a PNG and ImageStow traces it into an SVG in your browser — the picture is redrawn as shapes, so it stays sharp at any size, and see-through areas stay see-through. Tracing suits logos, icons and flat graphics best; a photo comes out as a flat, poster-style drawing. Nothing is uploaded.",
     steps: ["Add your PNG image.", "Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail.", "Press Convert to SVG and download."],
     faqs: [["Is PNG to SVG free here?", "Yes — free, no account, no watermark."], ["Does the SVG keep my transparent background?", "Yes. See-through parts of your PNG are traced as see-through shapes, so the SVG has no background unless your picture has one."], ["Why not just rename the file to .svg?", "Renaming does not change what is inside. A renamed PNG is still a pixel picture and goes soft when it is enlarged. A traced SVG is real shapes, so it scales cleanly."], ["Why does my photo look like a poster?", "Tracing rebuilds a picture from a limited set of colours and shapes. Logos and flat graphics trace cleanly; photos come out as a flat, poster-style drawing. Raise the colours for more detail, or keep the photo as PNG if you need it to look like a photo."], ["Are my files uploaded?", "No. The tracing happens in your browser, on your device."]],
-    related: ["png-to-webp", "png-to-jpg", "svg-to-png"], accept: ".png,image/png", ui: "tosvg" },
+    related: ["png-to-webp", "png-to-jpg", "svg-to-png"], accept: ".png,image/png", multiple: true, ui: "tosvg" },
 
   { slug: "jpg-to-svg", cat: "convert", name: "JPG to SVG", icon: "shapes",
     desc: "Turn a JPG photo into an SVG vector file.",
@@ -123,7 +123,7 @@ const TOOLS = [
     answer: "Add a JPG and ImageStow traces it into an SVG in your browser — the picture is redrawn as shapes, so it stays sharp at any size. Tracing suits simple graphics and logos best; a photo comes out as a flat, poster-style drawing, not a photo. Nothing is uploaded.",
     steps: ["Add your JPG image.", "Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail.", "Press Convert to SVG and download."],
     faqs: [["Is JPG to SVG free here?", "Yes — free, no account, no watermark."], ["Will my photo look the same as an SVG?", "No — and no tool can honestly do that. A photo is millions of pixels; an SVG is shapes. Tracing redraws the picture in flat shapes and a limited set of colours, so a photo looks like a poster or cartoon version of itself. For logos and simple graphics the result is clean and close."], ["What is an SVG made from a JPG good for?", "Simple graphics that need to scale: a logo redrawn from a scan, an icon, a shape for a cutting machine, or a print that must stay sharp at a large size."], ["Are my files uploaded?", "No. The tracing happens in your browser, on your device."]],
-    related: ["jpg-to-png", "jpg-to-webp", "svg-to-png"], accept: ".jpg,.jpeg,image/jpeg", ui: "tosvg" },
+    related: ["jpg-to-png", "jpg-to-webp", "svg-to-png"], accept: ".jpg,.jpeg,image/jpeg", multiple: true, ui: "tosvg" },
 
   { slug: "heic-to-svg", cat: "convert", name: "HEIC to SVG", icon: "phone",
     desc: "Turn an iPhone HEIC photo into an SVG vector file.",
@@ -133,7 +133,7 @@ const TOOLS = [
     answer: "Add an iPhone HEIC photo and ImageStow reads it, then traces it into an SVG in your browser — the picture is redrawn as shapes. A photo comes out as a flat, poster-style drawing, not a photo; simple pictures trace cleanly. Big photos can take a few seconds. Nothing is uploaded.",
     steps: ["Add your HEIC photo from your iPhone.", "Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail.", "Press Convert to SVG and download."],
     faqs: [["Is HEIC to SVG free here?", "Yes — free, no account, no watermark."], ["Why does my photo look like a poster?", "Tracing rebuilds a picture from a limited set of colours and shapes, and a photo holds millions of each. The SVG is a flat, poster-style drawing of your photo. If you need the photo itself as a normal picture, use HEIC to JPG instead."], ["Why did my HEIC file fail?", "A few HEIC variants (some live photos and burst shots) cannot be read in a browser. Open the photo in the Photos app, share it as JPG, then use JPG to SVG on that copy."], ["Are my photos uploaded?", "No. The reading and tracing happen in your browser. A small reader library is downloaded once so your browser can read HEIC — your photo itself never leaves your device."]],
-    related: ["heic-to-jpg", "jpg-to-svg", "images-to-pdf"], accept: ".heic,.heif", ui: "tosvg" },
+    related: ["heic-to-jpg", "jpg-to-svg", "images-to-pdf"], accept: ".heic,.heif", multiple: true, ui: "tosvg" },
 
   { slug: "gif-to-svg", cat: "convert", name: "GIF to SVG", icon: "shapes",
     desc: "Turn a GIF image into an SVG vector file.",
@@ -143,7 +143,7 @@ const TOOLS = [
     answer: "Add a GIF and ImageStow traces it into an SVG in your browser — the picture is redrawn as shapes, so it stays sharp at any size. An animated GIF is traced as its first frame, because a traced SVG is a still drawing. Tracing suits logos, icons and flat graphics best; a photo-like GIF comes out as a flat, poster-style drawing. Nothing is uploaded.",
     steps: ["Add your GIF image.", "Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail.", "Press Convert to SVG and download."],
     faqs: [["Is GIF to SVG free here?", "Yes — free, no account, no watermark."], ["My GIF is animated — what happens?", "Only the first frame is traced. A traced SVG is one still drawing made of shapes, so the animation cannot carry over."], ["Why does my picture look like a poster?", "Tracing rebuilds a picture from a limited set of colours and shapes. Logos and flat graphics trace cleanly; detailed pictures come out as flat, poster-style drawings. Raise the colours for more detail."], ["Are my files uploaded?", "No. The tracing happens in your browser, on your device."]],
-    related: ["webp-to-svg", "png-to-svg", "svg-to-png"], accept: ".gif,image/gif", ui: "tosvg" },
+    related: ["webp-to-svg", "png-to-svg", "svg-to-png"], accept: ".gif,image/gif", multiple: true, ui: "tosvg" },
 
   { slug: "bmp-to-svg", cat: "convert", name: "BMP to SVG", icon: "shapes",
     desc: "Turn a BMP image into an SVG vector file.",
@@ -153,7 +153,7 @@ const TOOLS = [
     answer: "Add a BMP image and ImageStow traces it into an SVG in your browser — the picture is redrawn as shapes, so it stays sharp at any size, and the SVG is usually far smaller than the BMP. Tracing suits logos, scans and flat graphics best; a photo comes out as a flat, poster-style drawing. Nothing is uploaded.",
     steps: ["Add your BMP image.", "Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail.", "Press Convert to SVG and download."],
     faqs: [["Is BMP to SVG free here?", "Yes — free, no account, no watermark."], ["Why are BMP files so big?", "BMP stores every pixel with no squeezing at all, so even a small picture weighs megabytes. A traced SVG stores shapes instead, so it is usually a fraction of the size."], ["Why does my photo look like a poster?", "Tracing rebuilds a picture from a limited set of colours and shapes. Logos, scans and flat graphics trace cleanly; photos come out as flat, poster-style drawings. Raise the colours for more detail."], ["Are my files uploaded?", "No. The tracing happens in your browser, on your device."]],
-    related: ["png-to-svg", "jpg-to-svg", "svg-to-png"], accept: ".bmp,image/bmp", ui: "tosvg" },
+    related: ["png-to-svg", "jpg-to-svg", "svg-to-png"], accept: ".bmp,image/bmp", multiple: true, ui: "tosvg" },
 
   { slug: "avif-to-svg", cat: "convert", name: "AVIF to SVG", icon: "shapes",
     desc: "Turn an AVIF image into an SVG vector file.",
@@ -163,7 +163,7 @@ const TOOLS = [
     answer: "Add an AVIF image and ImageStow traces it into an SVG in your browser — the picture is redrawn as shapes, so it stays sharp at any size. Tracing suits logos, icons and flat graphics best; a photo comes out as a flat, poster-style drawing. Nothing is uploaded.",
     steps: ["Add your AVIF image.", "Set the colours — fewer gives a cleaner, simpler SVG; more keeps more detail.", "Press Convert to SVG and download."],
     faqs: [["Is AVIF to SVG free here?", "Yes — free, no account, no watermark."], ["What is AVIF?", "AVIF is a newer image format that keeps pictures small, used by some phones and websites. Not every program can open it yet — current Chrome, Edge and Firefox browsers can, which is all this tool needs."], ["Why does my photo look like a poster?", "Tracing rebuilds a picture from a limited set of colours and shapes. Logos and flat graphics trace cleanly; photos come out as flat, poster-style drawings. Raise the colours for more detail."], ["Are my files uploaded?", "No. The tracing happens in your browser, on your device."]],
-    related: ["webp-to-svg", "jpg-to-svg", "svg-to-png"], accept: ".avif,image/avif", ui: "tosvg" },
+    related: ["webp-to-svg", "jpg-to-svg", "svg-to-png"], accept: ".avif,image/avif", multiple: true, ui: "tosvg" },
 
   { slug: "images-to-pdf", cat: "convert", name: "Images to PDF", icon: "doc",
     desc: "Put several images into one PDF file.",
@@ -191,7 +191,7 @@ const TOOLS = [
       { h: "Why your photo is never uploaded", blocks: [["p", "Most compressors work on a server: you upload your photo, wait, then download the result and trust that the copy on their machine gets deleted. Here the work happens in your browser, on your device, using the same technology that displays this page. There is no server copy, so there is nothing to delete and nothing to leak. It is also why the tool is instant and has no daily limit."]] },
       { h: "Common problems and fixes", blocks: [["ul", ["Barely smaller than before — the file is probably a PNG photo, or a picture that was already compressed once, for example one saved from a social app. PNG has no quality setting; convert it to JPG or WebP first, using the converter tools on this site.", "Looks blurry or blocky — the quality went too low for a picture that will be viewed large. Raise the quality, or resize the picture smaller at a higher quality instead; a smaller picture at 85 often looks better than a big one at 50.", "The result is bigger than the original — the original was already stored efficiently, most often as WebP. In that case keep the original; compression cannot beat a file that is already tight."]]] }
     ],
-    related: ["compress-to-size", "bulk-compress", "jpg-to-webp"], accept: "image/*", ui: "compress" },
+    related: ["compress-to-size", "bulk-compress", "jpg-to-webp"], accept: "image/*", multiple: true, ui: "compress" },
 
   { slug: "compress-to-size", cat: "compress", name: "Compress to a Target Size", icon: "target",
     desc: "Shrink an image to under 200 KB, 100 KB, 50 KB or your size.",
@@ -208,7 +208,7 @@ const TOOLS = [
       { h: "Built for the photos you least want to upload", blocks: [["p", "The photos people shrink for portals are exactly the sensitive ones: ID pictures, passport photos, certificates, signed forms. Sending one to a stranger's server just to make it smaller defeats the purpose. Here the photo is read by your browser and never leaves your device — the squeezing, the checking and the download all happen in this tab."]] },
       { h: "Common problems and fixes", blocks: [["ul", ["The portal still rejects the photo — size is only one of its rules. Many portals also fix the format (usually JPG) and the exact pixel dimensions. Check its photo rules, then use Resize Image or Passport Photo Size here for the dimensions.", "It says the target cannot be reached — some photos have a floor: crowds, trees and patterned fabric hold detail everywhere, so they refuse to shrink below a point without falling apart. The tool hands you the smallest good copy it can make; try a slightly higher target, or crop away edges you do not need first.", "The photo looks soft — the target was very small for that picture. If the portal allows a larger file, take it. And always start from the original photo, not a copy forwarded through a messaging app — those copies were already compressed once."]]] }
     ],
-    related: ["compress-image", "bulk-compress", "resize-image"], accept: "image/*", ui: "target" },
+    related: ["compress-image", "bulk-compress", "resize-image"], accept: "image/*", multiple: true, ui: "target" },
 
   { slug: "bulk-compress", cat: "compress", name: "Bulk Compress Images", icon: "stack",
     desc: "Compress many images at once and download a ZIP.",
@@ -228,7 +228,7 @@ const TOOLS = [
     answer: "Add an image, type the new width and height — or just a percentage — and ImageStow resizes it in your browser. The lock keeps the shape correct so nothing looks stretched. Your image never leaves your device.",
     steps: ["Add your image.", "Type a new width or height, or set a percentage.", "Press Resize and download."],
     faqs: [["Is resizing free here?", "Yes — free, no account, no watermark."], ["What does the lock do?", "It keeps the width and height in the same proportion as the original, so people and logos do not look stretched or squashed."], ["Can I make an image bigger?", "Yes, but it will not get sharper — making an image bigger cannot add detail that was never there. It may look softer."], ["Are my images uploaded?", "No. Resizing happens in your browser, on your device."]],
-    related: ["resize-social", "passport-photo", "compress-image"], accept: "image/*", ui: "resize" },
+    related: ["resize-social", "passport-photo", "compress-image"], accept: "image/*", multiple: true, ui: "resize" },
 
   { slug: "resize-social", cat: "compress", name: "Resize for Social Media", icon: "phone",
     desc: "Exact sizes for Instagram, YouTube, Facebook and more.",
@@ -238,7 +238,7 @@ const TOOLS = [
     answer: "Pick the platform and ImageStow resizes your image to its exact size in your browser — Instagram post, story, YouTube thumbnail, Facebook cover and more. Fill the frame with a centre crop, or fit the whole picture with a background colour. Nothing is uploaded.",
     steps: ["Add your image.", "Pick the platform size you need.", "Choose Fill (crop) or Fit (whole picture), then download."],
     faqs: [["What size is an Instagram post?", "1080 × 1080 px for a square post, 1080 × 1350 for portrait, and 1080 × 1920 for a story or reel cover. All three are in the list."], ["Fill or Fit — which should I choose?", "Fill crops the edges so the picture covers the whole frame — best for photos. Fit keeps the whole picture and fills the gaps with a colour — best for logos and text you cannot crop."], ["Is it free?", "Yes — free, no account, no watermark."], ["Are my images uploaded?", "No. Everything runs in your browser."]],
-    related: ["resize-image", "passport-photo", "crop-image"], accept: "image/*", ui: "social" },
+    related: ["resize-image", "passport-photo", "crop-image"], accept: "image/*", multiple: true, ui: "social" },
 
   { slug: "passport-photo", cat: "compress", name: "Passport Photo Size", icon: "id",
     desc: "Make a 35 × 45 mm passport-size photo, ready to print.",
@@ -248,7 +248,7 @@ const TOOLS = [
     answer: "Add a clear front-facing photo and ImageStow crops it to the standard passport size — 35 × 45 mm, 413 × 531 pixels at print quality — in your browser. Use a plain background and good light, and check the official rules for your document before printing. Nothing is uploaded.",
     steps: ["Add a clear, front-facing photo with a plain background.", "Pick the background colour — white is standard.", "Press Make passport photo and download."],
     faqs: [["What size is a passport photo?", "The common standard is 35 mm wide × 45 mm tall. At print quality (300 dots per inch) that is 413 × 531 pixels, which is exactly what this tool makes."], ["Will this photo be accepted for my passport or visa?", "Size is only one rule — lighting, background, glasses and head position rules differ by country. This tool gets the size and crop right; check your document's official photo rules before submitting."], ["Is it free?", "Yes — free, no account, no watermark."], ["Are my photos uploaded?", "No. Your photo is processed in your browser and never leaves your device — important for an ID photo."]],
-    related: ["resize-image", "resize-social", "crop-image"], accept: "image/*", ui: "passport" },
+    related: ["resize-image", "resize-social", "crop-image"], accept: "image/*", multiple: true, ui: "passport" },
 
   /* ================= EDIT ================= */
   { slug: "image-editor", cat: "edit", name: "Image Editor", icon: "sliders",
@@ -259,7 +259,7 @@ const TOOLS = [
     answer: "One editor for the everyday fixes: brighten a dark photo, add contrast, crop to a shape, rotate, flip, apply a filter and put words on the picture — with a live preview as you work, all in your browser. Nothing is uploaded, and the download is full size.",
     steps: ["Add your image.", "Adjust the sliders, crop, rotate and add text — watch the live preview.", "Press Download edited image for the full-size copy."],
     faqs: [["Is this image editor free?", "Yes — free, no account, no watermark."], ["Does editing lower the quality?", "The download is made from your full-size original with your edits applied, saved as a high-quality JPG. The preview is smaller, just for speed."], ["Can I undo an edit?", "Every change is a setting, not a permanent change — move the slider back, or pick “None” for the filter, and the preview updates. Nothing is final until you download."], ["Are my images uploaded?", "No. Editing happens in your browser; your image never leaves your device."]],
-    related: ["crop-image", "rotate-flip", "add-watermark"], accept: "image/*", ui: "editor" },
+    related: ["crop-image", "rotate-flip", "add-watermark"], accept: "image/*", multiple: true, ui: "editor" },
 
   { slug: "crop-image", cat: "edit", name: "Crop Image", icon: "crop",
     desc: "Drag a box and cut away the parts you don't want.",
@@ -279,7 +279,7 @@ const TOOLS = [
     answer: "Photo came out sideways? Add it here, turn it left or right, flip it over if it is mirrored, and download the fixed copy — all in your browser, at full size. Nothing is uploaded.",
     steps: ["Add your image.", "Use the rotate and flip buttons until it looks right.", "Press Download and save the fixed copy."],
     faqs: [["Is rotate and flip free?", "Yes — free, no account, no watermark."], ["What is the difference between flip and rotate?", "Rotate turns the whole picture like a steering wheel. Flip mirrors it — left becomes right (horizontal flip) or top becomes bottom (vertical flip)."], ["Will the quality drop?", "No. The picture is redrawn at its full original size and saved at high quality."], ["Are my images uploaded?", "No. The fix happens in your browser on your device."]],
-    related: ["image-editor", "crop-image", "resize-image"], accept: "image/*", ui: "rotate" },
+    related: ["image-editor", "crop-image", "resize-image"], accept: "image/*", multiple: true, ui: "rotate" },
 
   { slug: "add-watermark", cat: "edit", name: "Add Watermark", icon: "stamp",
     desc: "Put your name or shop name across a photo.",
@@ -289,7 +289,7 @@ const TOOLS = [
     answer: "Add a photo, type your name or shop name, and ImageStow stamps it onto the picture in your browser — you control the size, position and how see-through it is. Sellers use it so product photos are not copied and reposted as someone else's. Nothing is uploaded.",
     steps: ["Add your photo.", "Type the watermark words and pick the size, position and how see-through it is.", "Press Add watermark and download."],
     faqs: [["Is adding a watermark free here?", "Yes — free, no account, and the watermark is your own words, not ours."], ["Where is the best place for a watermark?", "A corner is tidy; the middle is harder for others to crop out. A see-through level around 40–60% is readable without ruining the photo."], ["Can I watermark many photos at once?", "This tool does one photo at a time so you can place the mark well. For many similar product photos, the same settings take seconds per photo."], ["Are my photos uploaded?", "No. The watermark is added in your browser; your photo never leaves your device."]],
-    related: ["image-editor", "add-background", "bulk-compress"], accept: "image/*", ui: "watermark" },
+    related: ["image-editor", "add-background", "bulk-compress"], accept: "image/*", multiple: true, ui: "watermark" },
 
   { slug: "blur-part", cat: "edit", name: "Blur Part of an Image", icon: "eye-off",
     desc: "Hide a face, number plate or address before you share.",
@@ -309,7 +309,7 @@ const TOOLS = [
     answer: "Add a transparent PNG and ImageStow puts the colour you pick behind it, in your browser — the white product-photo look shops ask for. You can also add a coloured border of any width around any image. Nothing is uploaded.",
     steps: ["Add your image (PNG with transparency works best).", "Pick the background colour and set a border width if you want one.", "Press Download for the finished PNG."],
     faqs: [["Why does my PNG show a black background on some sites?", "Some sites display transparency as black. Putting a real white background behind the picture fixes it everywhere."], ["Is it free?", "Yes — free, no account, no watermark."], ["Does it work on JPG photos too?", "Yes — a JPG has no transparent areas, so the background colour only shows if you add a border around it."], ["Are my images uploaded?", "No. Everything runs in your browser."]],
-    related: ["svg-to-png", "add-watermark", "png-to-jpg"], accept: "image/*", ui: "background" },
+    related: ["svg-to-png", "add-watermark", "png-to-jpg"], accept: "image/*", multiple: true, ui: "background" },
 
   /* ================= PRIVACY & UTILITY ================= */
   { slug: "remove-metadata", cat: "privacy", name: "Remove Photo Metadata", icon: "shield",
@@ -320,7 +320,7 @@ const TOOLS = [
     answer: "Photos quietly carry hidden details — the phone model, the date, and often the exact GPS spot where the photo was taken. ImageStow shows you what your photo carries, then makes a clean copy with those details removed, in your browser. For JPGs the pixels are untouched. Nothing is uploaded.",
     steps: ["Add your photo — you will see the hidden details it carries.", "Press Remove metadata.", "Download the clean copy and share that one."],
     faqs: [["What is photo metadata (EXIF)?", "It is information stored inside the image file: camera or phone model, date and time, sometimes the app that edited it — and on many phone photos, the exact GPS location where it was taken."], ["Does removing metadata change my photo?", "For JPGs, no — the tool cuts out only the hidden detail blocks and leaves the picture pixels exactly as they were. For PNG and WebP it makes a fresh copy of the picture, which carries no old details."], ["Why should I remove it before sharing?", "A photo of something you are selling can reveal your home address through its GPS data. A clean copy shares the picture — nothing else."], ["Are my photos uploaded to be cleaned?", "No. Cleaning happens in your browser. Sending your photo to a server to remove its location would defeat the point."]],
-    related: ["view-metadata", "blur-part", "compress-image"], accept: ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", ui: "strip" },
+    related: ["view-metadata", "blur-part", "compress-image"], accept: ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", multiple: true, ui: "strip" },
 
   { slug: "view-metadata", cat: "privacy", name: "View Photo Metadata", icon: "eye",
     desc: "See what a photo reveals: camera, date and GPS location.",

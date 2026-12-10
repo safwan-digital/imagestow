@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=152">
+<link rel="stylesheet" href="../styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -79,7 +79,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"JPG to PNG — ImageStow","url":"https://imagestow.com/jpg-to-png/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Convert JPG to PNG free in your browser — no sign-up, no upload, no watermark. Your photo never leaves your device, and the PNG keeps every detail.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}},{"@context":"https://schema.org","@type":"HowTo","name":"How to turn a JPG into a PNG","step":[{"@type":"HowToStep","position":1,"text":"Add your JPG image."},{"@type":"HowToStep","position":2,"text":"Press Convert to PNG."},{"@type":"HowToStep","position":3,"text":"Download your PNG copy."}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is JPG to PNG free here?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is completely free, with no account and no watermark."}},{"@type":"Question","name":"Are my photos uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The conversion happens in your browser, on your device. Your photo is never sent anywhere."}},{"@type":"Question","name":"Will the PNG look better than the JPG?","acceptedAnswer":{"@type":"Answer","text":"No — converting cannot add detail back. The picture looks the same; the file is just stored as PNG, and it is often larger."}},{"@type":"Question","name":"When should I use PNG instead of JPG?","acceptedAnswer":{"@type":"Answer","text":"For screenshots, logos, text and graphics with sharp edges, or when you need transparency. For photos, JPG is usually smaller."}}]}]</script>
 </head>
-<body data-tool="jpg-to-png">
+<body data-tool="jpg-to-png" data-multi="1">
 <header class="site"><div class="wrap">
 <a class="logo" href="../"><img src="../logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="../#tools">All tools</a><a class="nav-extra" href="../compress-image/">Compress</a><a class="nav-extra" href="../heic-to-jpg/">HEIC to JPG</a><a href="../about/">About</a><a href="../privacy/">Privacy</a>
@@ -90,13 +90,14 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <h1>JPG to PNG</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>Drop in a JPG and ImageStow rewrites it as a PNG right in your browser. The picture looks exactly the same; PNG just stores it in a different way, which suits logos, screenshots and anything that needs a transparent background later. Nothing is uploaded.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
-<span class="big">Tap to choose an image, or drop it here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
-<input type="file" id="fileInput" accept=".jpg,.jpeg,image/jpeg">
+<span class="big">Tap to choose images, or drop them here</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<input type="file" id="fileInput" accept=".jpg,.jpeg,image/jpeg" multiple>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <div class="preview"><img id="previewImg" alt="Preview of your image"></div>
+<div class="queue hidden" id="bulkQueue"></div>
 <div class="controls"><button class="btn" id="runBtn">Convert to PNG</button></div>
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
@@ -118,5 +119,5 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=152"></script>
+<script src="../app.js?v=160"></script>
 </body></html>

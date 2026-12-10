@@ -339,7 +339,21 @@ function traceImage(img, colours) {
 }
 
 /* ---------- shared page state + shell wiring ---------- */
-const state = { files: [], img: null, url: null, extra: {} };
+const state = { files: [], img: null, url: null, extra: {}, appendNext: false, pick: null };
+/* Tools marked data-multi accept many images at once (bulk mode, v1.6.0).
+   The five one-at-a-time tools (crop, blur, colour picker, view metadata,
+   favicon) have no such mark — the shell keeps only the first image there
+   and says so in the file bar. */
+const MULTI = !!(document.body && document.body.dataset.multi === "1");
+function syncFileBar(trimmed) {
+  const list = state.files, f = list[0];
+  const fn = $("#fileName"), fm = $("#fileMeta");
+  if (!fn || !fm || !f) return;
+  fn.textContent = list.length > 1 ? list.length + " images picked" : f.name;
+  fm.textContent = list.length > 1
+    ? "Total " + fmtBytes(list.reduce((a, b) => a + b.size, 0))
+    : fmtBytes(f.size) + (f.type ? " · " + f.type : "") + (trimmed ? " · this tool works on one image at a time, so the rest were left out" : "");
+}
 function showError(msg) {
   const r = $("#result"); if (!r) return;
   r.classList.remove("hidden");
@@ -377,19 +391,23 @@ function wireShell(onFiles) {
     const st = $("#stage"); if (st) { const cx = st.getContext("2d"); if (cx) cx.clearRect(0, 0, st.width, st.height); }
     const rs = $("#result"); if (rs) { rs.classList.add("hidden"); rs.innerHTML = ""; }
     const wa = $("#workArea"); if (wa) wa.classList.add("hidden");
+    hideQueue();
   });
   const pick = files => {
-    const list = Array.from(files || []).filter(f => f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|svg)$/i.test(f.name)));
+    let list = Array.from(files || []).filter(f => f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|svg)$/i.test(f.name)));
     if (!list.length) { showError("That is not an image file. Pick a JPG, PNG, WebP, GIF, SVG or HEIC image."); return; }
+    if (state.appendNext && MULTI) list = state.files.concat(list);
+    state.appendNext = false;
+    let trimmed = false;
+    if (!MULTI && list.length > 1) { list = [list[0]]; trimmed = true; }
     state.files = list;
     state.extra = {};
     $("#workArea").classList.remove("hidden");
-    const f = list[0];
-    $("#fileName").textContent = list.length > 1 ? list.length + " images picked" : f.name;
-    $("#fileMeta").textContent = list.length > 1 ? "Total " + fmtBytes(list.reduce((a, b) => a + b.size, 0)) : fmtBytes(f.size) + (f.type ? " · " + f.type : "");
+    syncFileBar(trimmed);
     $("#result").classList.add("hidden"); $("#result").innerHTML = "";
     onFiles && onFiles(list);
   };
+  state.pick = pick;
   /* Bring an image in from anywhere: paste it (copied from any website or
      app — the clipboard carries the real picture), or drop a link dragged
      from another tab and let this page fetch that one image itself. A site
@@ -479,7 +497,7 @@ function wireShell(onFiles) {
       showError("That website protects its images, so this page could not fetch it. Right-click the image and choose Copy image, then paste it here (Ctrl+V) — that always works. Or save the image to your device and drop the file.");
     }
   }
-  input.addEventListener("change", () => pick(input.files));
+  input.addEventListener("change", () => { pick(input.files); input.value = ""; });
   drop.addEventListener("click", () => input.click());
   drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
   ["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
@@ -516,6 +534,208 @@ function busy(btn, on, label) {
   if (!btn) return;
   if (on) { if (!btn.dataset.label) btn.dataset.label = btn.textContent; btn.disabled = true; btn.textContent = label || "Working…"; }
   else { btn.disabled = false; if (btn.dataset.label) { btn.textContent = btn.dataset.label; delete btn.dataset.label; } }
+}
+
+/* ---------- bulk mode: many images, same settings (v1.6.0) ----------
+   Every bulk-capable tool registers a processOne(file) that returns
+   { blob, name, note }. runBulk walks the queue one file at a time —
+   sequential on purpose, so a phone never has to hold twenty decoded
+   photos at once — and the results offer BOTH a single download per
+   image AND one ZIP with everything. A file that fails is skipped with
+   its reason shown; it never sinks the batch. */
+function isBulk() { return state.files.length > 1; }
+function syncRunLabel() {
+  const btn = $("#runBtn");
+  if (!btn) return;
+  if (!btn.dataset.singleLabel) btn.dataset.singleLabel = btn.textContent;
+  btn.textContent = isBulk() ? btn.dataset.singleLabel + " — all " + state.files.length : btn.dataset.singleLabel;
+}
+function hideQueue() {
+  const q = $("#bulkQueue");
+  if (q) { q.classList.add("hidden"); q.innerHTML = ""; }
+  syncRunLabel();
+}
+function renderQueue(force) {
+  const q = $("#bulkQueue");
+  if (!q) return;
+  if (!state.files.length || (!isBulk() && !force)) return hideQueue();
+  q.classList.remove("hidden");
+  q.innerHTML = "";
+  const total = state.files.reduce((a, b) => a + b.size, 0);
+  const head = document.createElement("p");
+  head.className = "qhead";
+  head.innerHTML = "<b>" + state.files.length + (state.files.length === 1 ? " image" : " images") + "</b> · " + fmtBytes(total) +
+    (isBulk() ? " — the same settings below apply to all of them." : "") +
+    (total > 150 * 1024 * 1024 ? " That is a lot of data — processing may be slow on this device." : "");
+  q.appendChild(head);
+  state.files.forEach((f, i) => {
+    const row = document.createElement("div"); row.className = "qrow";
+    const thumb = document.createElement("img");
+    thumb.className = "qthumb"; thumb.alt = "";
+    thumb.src = URL.createObjectURL(f);
+    thumb.onerror = () => {
+      const ph = document.createElement("div");
+      ph.className = "qthumb noimg"; ph.textContent = extOf(f.name) || "img";
+      thumb.replaceWith(ph);
+    };
+    const info = document.createElement("div"); info.className = "qinfo";
+    const nm = document.createElement("div"); nm.className = "qname"; nm.textContent = f.name;
+    const mt = document.createElement("div"); mt.className = "qmeta"; mt.textContent = fmtBytes(f.size);
+    info.append(nm, mt);
+    const st = document.createElement("span"); st.className = "qstatus"; st.id = "qstatus-" + i;
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.className = "qremove"; rm.textContent = "✕";
+    rm.title = "Remove " + f.name; rm.setAttribute("aria-label", "Remove " + f.name);
+    rm.addEventListener("click", () => {
+      state.files.splice(i, 1);
+      if (!state.files.length) { const rb = $("#removeBtn"); if (rb) rb.click(); return; }
+      if (state.files.length === 1 && state.pick) { state.pick(state.files); return; }
+      syncFileBar(false);
+      renderQueue(force);
+    });
+    row.append(thumb, info, st, rm);
+    q.appendChild(row);
+  });
+  const add = document.createElement("button");
+  add.type = "button"; add.className = "btn secondary addmore"; add.textContent = "+ Add more images";
+  add.addEventListener("click", () => {
+    state.appendNext = true;
+    const input = $("#fileInput");
+    if (input) { input.value = ""; input.click(); }
+  });
+  q.appendChild(add);
+  syncRunLabel();
+}
+function setQueueStatus(i, text) {
+  const el = document.getElementById("qstatus-" + i);
+  if (el) el.textContent = text;
+}
+/* Decode one file for bulk work. HEIC goes through the reader library, so
+   bulk works with iPhone photos on every tool, not only the HEIC tools. */
+async function decodeForBulk(file) {
+  if (isHeicFile(file)) {
+    await loadScriptOnce(CDN.heic);
+    if (!window.heic2any) throw new Error("The HEIC reader did not load. Check your connection and try again.");
+    let out = await window.heic2any({ blob: file, toType: "image/jpeg", quality: 0.95 });
+    if (Array.isArray(out)) out = out[0];
+    return fileToImage(new File([out], "x.jpg", { type: "image/jpeg" }));
+  }
+  return fileToImage(file);
+}
+async function withDecoded(file, fn) {
+  const { img, url } = await decodeForBulk(file);
+  try { return await fn(img); } finally { URL.revokeObjectURL(url); }
+}
+/* Bulk preview: show the first image (decoded if needed) without the
+   single-mode error behaviour of hiding the whole work area. */
+async function previewFirst(files) {
+  try {
+    const { img, url } = await decodeForBulk(files[0]);
+    if (state.url) URL.revokeObjectURL(state.url);
+    state.img = img; state.url = url;
+    const pv = $("#previewImg"); if (pv) pv.src = url;
+    return img;
+  } catch (e) { return null; }
+}
+function renderBulkResults(results, failures, zipName) {
+  const before = results.reduce((a, r) => a + r.file.size, 0);
+  const after = results.reduce((a, r) => a + r.blob.size, 0);
+  const total = results.length + failures.length;
+  const r = resultBox(statsHtml([
+    ["Images done", results.length + (failures.length ? " of " + total : "")],
+    ["Before (total)", fmtBytes(before)],
+    ["After (total)", fmtBytes(after)]
+  ]));
+  const note = document.createElement("p");
+  note.className = "note";
+  note.textContent = "Download each one on its own, or all of them together in one ZIP.";
+  r.appendChild(note);
+  results.forEach(res => {
+    const row = document.createElement("div"); row.className = "rrow";
+    if (res.blob.type.startsWith("image/")) {
+      const thumb = document.createElement("img");
+      thumb.className = "qthumb"; thumb.alt = "";
+      thumb.src = URL.createObjectURL(res.blob);
+      thumb.onerror = () => thumb.remove();
+      row.appendChild(thumb);
+    } else {
+      const ph = document.createElement("div");
+      ph.className = "qthumb noimg"; ph.textContent = extOf(res.name) || "file";
+      row.appendChild(ph);
+    }
+    const info = document.createElement("div"); info.className = "qinfo";
+    const nm = document.createElement("div"); nm.className = "qname"; nm.textContent = res.name;
+    const mt = document.createElement("div"); mt.className = "qmeta";
+    mt.textContent = fmtBytes(res.file.size) + " → " + fmtBytes(res.blob.size) + (res.note ? " · " + res.note : "");
+    info.append(nm, mt);
+    const dl = dlButton(res.blob, res.name, "Download");
+    dl.className = "btn secondary";
+    row.append(info, dl);
+    r.appendChild(row);
+  });
+  if (failures.length) {
+    const pre = document.createElement("pre");
+    pre.className = "note";
+    pre.textContent = failures.map(f => "Skipped: " + f.file.name + " — " + f.reason).join("\n");
+    r.appendChild(pre);
+  }
+  const wrap = document.createElement("div"); wrap.className = "zipwrap";
+  const zipBtn = document.createElement("button");
+  zipBtn.type = "button"; zipBtn.className = "btn";
+  zipBtn.textContent = "Download all " + results.length + " as ZIP";
+  zipBtn.addEventListener("click", async () => {
+    busy(zipBtn, true, "Zipping…");
+    try {
+      await loadScriptOnce(CDN.zip);
+      if (!window.JSZip) throw new Error("no zip");
+      const zip = new window.JSZip();
+      const used = {};
+      results.forEach(res => {
+        let name = res.name;
+        if (used[name]) {
+          const dot = name.lastIndexOf(".");
+          let n = 2;
+          while (used[name.slice(0, dot) + "-" + n + name.slice(dot)]) n++;
+          name = name.slice(0, dot) + "-" + n + name.slice(dot);
+        }
+        used[name] = true;
+        zip.file(name, res.blob);
+      });
+      const zb = await zip.generateAsync({ type: "blob" });
+      downloadBlob(zb, zipName);
+    } catch (err) { showError("The ZIP could not be made — download the images one by one instead."); }
+    busy(zipBtn, false);
+  });
+  wrap.appendChild(zipBtn);
+  r.appendChild(wrap);
+  r.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+async function runBulk(btn, processOne, opts) {
+  opts = opts || {};
+  if (opts.validate) { const err = opts.validate(); if (err) return showError(err); }
+  if (opts.prepare) {
+    busy(btn, true, opts.prepareLabel || "Loading…");
+    try { await opts.prepare(); }
+    catch (e) { busy(btn, false); return showError(e.message); }
+  }
+  const files = state.files.slice();
+  const results = [], failures = [];
+  for (let i = 0; i < files.length; i++) {
+    busy(btn, true, (opts.verb || "Working on") + " " + (i + 1) + " of " + files.length + "…");
+    setQueueStatus(i, "working…");
+    try {
+      const res = await processOne(files[i]);
+      results.push({ file: files[i], blob: res.blob, name: res.name, note: res.note || "" });
+      setQueueStatus(i, "done ✓");
+    } catch (e) {
+      failures.push({ file: files[i], reason: (e && e.message) || "could not be read" });
+      setQueueStatus(i, "skipped");
+    }
+    await new Promise(r => setTimeout(r, 10)); /* let the progress label paint between files */
+  }
+  busy(btn, false);
+  if (!results.length) return showError("None of those images could be processed. " + (failures[0] ? failures[0].reason : ""));
+  renderBulkResults(results, failures, opts.zipName || "imagestow-images.zip");
 }
 
 /* ---------- region selector (crop + blur) ---------- */
@@ -583,11 +803,19 @@ const num = (id, d) => { const v = parseFloat(val(id)); return isNaN(v) ? d : v;
 const checked = id => { const el = $(id); return !!(el && el.checked); };
 
 function simpleConvert(outMime) {
+  const processOne = file => withDecoded(file, async img => {
+    const q = $("#quality") ? num("#quality", 92) / 100 : undefined;
+    const blob = await encodeImage(img, { type: outMime, q, bg: outMime === "image/jpeg" ? "#ffffff" : undefined });
+    return { blob, name: outName(file, "", mimeExt(outMime)), note: img.naturalWidth + " × " + img.naturalHeight };
+  });
   wireShell(async files => {
+    if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+    hideQueue();
     try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
   });
   const btn = $("#runBtn");
   if (btn) btn.addEventListener("click", async () => {
+    if (isBulk()) return runBulk(btn, processOne, { verb: "Converting", zipName: "imagestow-converted-images.zip" });
     if (!state.img) return showError("Pick an image first.");
     busy(btn, true);
     try {
@@ -604,7 +832,19 @@ function simpleConvert(outMime) {
 }
 
 function traceConvert() {
+  const processOne = file => withDecoded(file, async img => {
+    const colours = Math.min(32, Math.max(2, Math.round(num("#colours", 16))));
+    const svg = traceImage(img, colours);
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    return { blob, name: outName(file, "", "svg"), note: ((svg.match(/<path/g) || []).length) + " shapes · " + colours + " colours" };
+  });
   wireShell(async files => {
+    if (isBulk()) {
+      if (SLUG !== "heic-to-svg") await previewFirst(files);
+      renderQueue();
+      return;
+    }
+    hideQueue();
     if (SLUG === "heic-to-svg") {
       /* Same pattern as heic-to-jpg: a browser cannot read HEIC on its own, so the
          photo is decoded by the reader library when Convert is pressed, not on pick. */
@@ -620,6 +860,14 @@ function traceConvert() {
   if (cEl && cv) cEl.addEventListener("input", () => cv.textContent = cEl.value);
   const btn = $("#runBtn");
   if (btn) btn.addEventListener("click", async () => {
+    if (isBulk()) return runBulk(btn, processOne, {
+      verb: "Tracing", zipName: "imagestow-svg-images.zip",
+      prepareLabel: "Loading the tracing library…",
+      prepare: async () => {
+        await loadScriptOnce(localLib("imagetracer_v1.2.6.js"));
+        if (!window.ImageTracer) throw new Error("The tracing library did not load. Reload the page and try again.");
+      }
+    });
     if (SLUG === "heic-to-svg" && !state.img) {
       if (!state.files.length) return showError("Pick a HEIC photo first.");
       busy(btn, true, "Loading HEIC reader…");
@@ -672,6 +920,13 @@ const IMPL = {
     wireShell(async files => {
       const f = files[0];
       const line = $("#detectLine");
+      if (isBulk()) {
+        if (line) line.textContent = files.length + " images picked — each file's real format is read from the file itself, and all of them convert to the format you choose below.";
+        await previewFirst(files);
+        renderQueue();
+        return;
+      }
+      hideQueue();
       const fmt = await sniffFormat(f);
       if (isHeicFile(f)) {
         try {
@@ -707,49 +962,71 @@ const IMPL = {
     if (q && qv) q.addEventListener("input", () => qv.textContent = q.value + "%");
     const cEl = $("#colours"), cv = $("#coloursVal");
     if (cEl && cv) cEl.addEventListener("input", () => cv.textContent = cEl.value);
-    btn.addEventListener("click", async () => {
-      if (!state.img) return showError("Pick an image first.");
-      const fmt = fmtSel.value, f = state.files[0];
+    async function prepareLib() {
+      const fmt = fmtSel.value;
+      if (fmt === "image/svg+xml") {
+        await loadScriptOnce(localLib("imagetracer_v1.2.6.js"));
+        if (!window.ImageTracer) throw new Error("The tracing library did not load. Reload the page and try again.");
+      } else if (fmt === "application/pdf") {
+        await loadScriptOnce(CDN.pdf);
+        if (!window.PDFLib) throw new Error("The PDF library did not load. Check your connection and try again.");
+      }
+    }
+    async function processOne(f) {
+      const fmt = fmtSel.value;
       const label = fmtSel.selectedOptions[0].textContent.replace(/ — .*$/, "");
-      busy(btn, true);
-      try {
-        let blob, name;
-        const items = [["Before", fmtBytes(f.size)]];
-        if (fmt === "image/svg+xml") {
-          await loadScriptOnce(localLib("imagetracer_v1.2.6.js"));
-          if (!window.ImageTracer) throw new Error("The tracing library did not load. Reload the page and try again.");
-          busy(btn, true, "Tracing… big pictures can take a few seconds.");
-          await new Promise(r => setTimeout(r, 40)); // let the busy label paint before the tracer takes the thread
-          const colours = Math.min(32, Math.max(2, Math.round(num("#colours", 16))));
-          const svg = traceImage(state.img, colours);
-          blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-          name = outName(f, "", "svg");
-          items.push(["SVG file", fmtBytes(blob.size)], ["Shapes drawn", String((svg.match(/<path/g) || []).length)], ["Colours", String(colours)]);
-        } else if (fmt === "application/pdf") {
-          await loadScriptOnce(CDN.pdf);
-          if (!window.PDFLib) throw new Error("The PDF library did not load. Check your connection and try again.");
-          busy(btn, true, "Making your PDF…");
-          const { PDFDocument } = window.PDFLib;
-          const doc = await PDFDocument.create();
-          let emb, dims;
-          if (f.type === "image/png" && !isHeicFile(f)) {
-            emb = await doc.embedPng(new Uint8Array(await f.arrayBuffer())); dims = emb.scale(1);
-          } else {
-            const jb = await encodeImage(state.img, { type: "image/jpeg", q: 0.92 });
-            emb = await doc.embedJpg(new Uint8Array(await jb.arrayBuffer())); dims = emb.scale(1);
-          }
-          const page = doc.addPage([dims.width * 0.75, dims.height * 0.75]);
-          page.drawImage(emb, { x: 0, y: 0, width: dims.width * 0.75, height: dims.height * 0.75 });
-          blob = new Blob([await doc.save()], { type: "application/pdf" });
-          name = outName(f, "", "pdf");
-          items.push(["PDF file", fmtBytes(blob.size)], ["Pages", "1"]);
+      const items = [["Before", fmtBytes(f.size)]];
+      let blob, name, note = "";
+      if (fmt === "image/svg+xml") {
+        const colours = Math.min(32, Math.max(2, Math.round(num("#colours", 16))));
+        const svg = await withDecoded(f, async img => traceImage(img, colours));
+        blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+        name = outName(f, "", "svg");
+        const shapes = (svg.match(/<path/g) || []).length;
+        note = shapes + " shapes · " + colours + " colours";
+        items.push(["SVG file", fmtBytes(blob.size)], ["Shapes drawn", String(shapes)], ["Colours", String(colours)]);
+      } else if (fmt === "application/pdf") {
+        const { PDFDocument } = window.PDFLib;
+        const doc = await PDFDocument.create();
+        let emb, dims;
+        if (f.type === "image/png" && !isHeicFile(f)) {
+          emb = await doc.embedPng(new Uint8Array(await f.arrayBuffer())); dims = emb.scale(1);
         } else {
-          blob = await encodeImage(state.img, { type: fmt, q: num("#quality", 92) / 100, bg: fmt === "image/jpeg" ? "#ffffff" : undefined });
-          name = outName(f, "", mimeExt(fmt));
-          items.push(["After (" + label + ")", fmtBytes(blob.size)], ["Size", state.img.naturalWidth + " × " + state.img.naturalHeight]);
+          const jb = await withDecoded(f, img => encodeImage(img, { type: "image/jpeg", q: 0.92 }));
+          emb = await doc.embedJpg(new Uint8Array(await jb.arrayBuffer())); dims = emb.scale(1);
         }
-        const r = resultBox(statsHtml(items));
-        r.appendChild(dlButton(blob, name));
+        const page = doc.addPage([dims.width * 0.75, dims.height * 0.75]);
+        page.drawImage(emb, { x: 0, y: 0, width: dims.width * 0.75, height: dims.height * 0.75 });
+        blob = new Blob([await doc.save()], { type: "application/pdf" });
+        name = outName(f, "", "pdf");
+        note = "1 page PDF";
+        items.push(["PDF file", fmtBytes(blob.size)], ["Pages", "1"]);
+      } else {
+        let dims = "";
+        blob = await withDecoded(f, async img => {
+          dims = img.naturalWidth + " × " + img.naturalHeight;
+          return encodeImage(img, { type: fmt, q: num("#quality", 92) / 100, bg: fmt === "image/jpeg" ? "#ffffff" : undefined });
+        });
+        name = outName(f, "", mimeExt(fmt));
+        note = label + " · " + dims;
+        items.push(["After (" + label + ")", fmtBytes(blob.size)], ["Size", dims]);
+      }
+      return { blob, name, note, items };
+    }
+    btn.addEventListener("click", async () => {
+      if (isBulk()) return runBulk(btn, processOne, {
+        verb: "Converting", zipName: "imagestow-converted-images.zip",
+        prepareLabel: "Loading…", prepare: prepareLib
+      });
+      if (!state.img) return showError("Pick an image first.");
+      const fmt = fmtSel.value;
+      busy(btn, true, fmt === "image/svg+xml" ? "Tracing… big pictures can take a few seconds." : fmt === "application/pdf" ? "Making your PDF…" : undefined);
+      try {
+        await prepareLib();
+        await new Promise(r => setTimeout(r, 40)); // let the busy label paint before heavy work takes the thread
+        const res = await processOne(state.files[0]);
+        const r = resultBox(statsHtml(res.items));
+        r.appendChild(dlButton(res.blob, res.name));
       } catch (e) { showError(e.message || "Something went wrong converting that image."); }
       busy(btn, false);
     });
@@ -771,13 +1048,30 @@ const IMPL = {
   "avif-to-svg": () => traceConvert(),
 
   "heic-to-jpg": () => {
+    const processOne = async file => {
+      const q = num("#quality", 92) / 100;
+      const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("This photo took too long to read — it may be a Live Photo, which browsers cannot convert here.")), 120000));
+      let out = await Promise.race([window.heic2any({ blob: file, toType: "image/jpeg", quality: q }), timeout]);
+      if (Array.isArray(out)) out = out[0];
+      return { blob: out, name: outName(file, "", "jpg"), note: "JPG" };
+    };
     wireShell(async files => {
+      if (isBulk()) { renderQueue(); return; }
+      hideQueue();
       const pv = $("#previewImg"); if (pv) pv.removeAttribute("src");
       resultBox('<p class="note">HEIC file picked: <b>' + escapeHtml(files[0].name) + "</b> (" + fmtBytes(files[0].size) + '). Press the button to convert it.</p>');
     });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
       if (!state.files.length) return showError("Pick a HEIC photo first.");
+      if (isBulk()) return runBulk(btn, processOne, {
+        verb: "Converting", zipName: "imagestow-jpg-photos.zip",
+        prepareLabel: "Loading HEIC reader…",
+        prepare: async () => {
+          await loadScriptOnce(CDN.heic);
+          if (!window.heic2any) throw new Error("The HEIC reader did not load. Check your connection and try again.");
+        }
+      });
       busy(btn, true, "Loading HEIC reader…");
       try {
         await loadScriptOnce(CDN.heic);
@@ -804,15 +1098,35 @@ const IMPL = {
 
   "svg-to-png": () => {
     let svgText = "", ratio = 1, vbW = 0, vbH = 0;
+    function parseSvgSize(text) {
+      const m = /viewBox\s*=\s*"([\d.\s-]+)"/.exec(text);
+      const wm = /width\s*=\s*"(\d+(?:\.\d+)?)"/.exec(text), hm = /height\s*=\s*"(\d+(?:\.\d+)?)"/.exec(text);
+      let w = 0, h = 0;
+      if (m) { const p = m[1].trim().split(/\s+/).map(Number); w = p[2]; h = p[3]; }
+      else if (wm && hm) { w = Number(wm[1]); h = Number(hm[1]); }
+      if (!w || !h) throw new Error("This SVG file does not say how big it is, so we cannot size the PNG. Open it in an SVG editor, set its size (the viewBox setting), save it and try again.");
+      return { w, h, ratio: h / w };
+    }
+    const processOne = async file => {
+      const text = await file.text();
+      const size = parseSvgSize(text);
+      const w = Math.max(16, num("#width", 0) || Math.round(size.w) || 1024);
+      const h = Math.round(w * size.ratio);
+      const blobUrl = URL.createObjectURL(new Blob([text], { type: "image/svg+xml;charset=utf-8" }));
+      try {
+        const img = await loadImage(blobUrl);
+        const bg = val("#bg") === "white" ? "#ffffff" : undefined;
+        const blob = await encodeImage(img, { w, h, type: "image/png", bg });
+        return { blob, name: outName(file, "", "png"), note: w + " × " + h };
+      } finally { URL.revokeObjectURL(blobUrl); }
+    };
     wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      hideQueue();
       try {
         svgText = await files[0].text();
-        const m = /viewBox\s*=\s*"([\d.\s-]+)"/.exec(svgText);
-        const wm = /width\s*=\s*"(\d+(?:\.\d+)?)"/.exec(svgText), hm = /height\s*=\s*"(\d+(?:\.\d+)?)"/.exec(svgText);
-        if (m) { const p = m[1].trim().split(/\s+/).map(Number); vbW = p[2]; vbH = p[3]; }
-        else if (wm && hm) { vbW = Number(wm[1]); vbH = Number(hm[1]); }
-        if (!vbW || !vbH) throw new Error("This SVG file does not say how big it is, so we cannot size the PNG. Open it in an SVG editor, set its size (the viewBox setting), save it and try again.");
-        ratio = vbH / vbW;
+        const size = parseSvgSize(svgText);
+        vbW = size.w; vbH = size.h; ratio = size.ratio;
         const wEl = $("#width"); if (wEl && !wEl.value) wEl.value = Math.round(vbW) || 1024;
         await loadPreview(files[0]);
         updateH();
@@ -822,6 +1136,7 @@ const IMPL = {
     const wEl = $("#width"); if (wEl) wEl.addEventListener("input", updateH);
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Converting", zipName: "imagestow-png-images.zip" });
       if (!svgText) return showError("Pick an SVG file first.");
       busy(btn, true);
       try {
@@ -840,10 +1155,7 @@ const IMPL = {
   },
 
   "images-to-pdf": () => {
-    wireShell(files => {
-      const t = $("#thumbs");
-      if (t) { t.innerHTML = ""; files.forEach(f => { const i = document.createElement("img"); i.src = URL.createObjectURL(f); i.alt = f.name; t.appendChild(i); }); }
-    });
+    wireShell(files => { renderQueue(true); });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
       if (!state.files.length) return showError("Pick at least one image first.");
@@ -885,14 +1197,30 @@ const IMPL = {
   /* ----- compress / resize ----- */
   "compress-image": () => {
     let estimateTimer = null;
-    wireShell(async files => { try { await loadPreview(files[0]); estimate(); } catch (e) { showError(e.message); } });
+    const processOne = file => withDecoded(file, async img => {
+      const type = file.type === "image/png" || file.type === "image/webp" ? file.type : "image/jpeg";
+      const blob = await encodeImage(img, { type, q: num("#quality", 80) / 100 });
+      const pct = Math.max(0, Math.round((1 - blob.size / file.size) * 100));
+      return { blob, name: outName(file, "compressed", mimeExt(type)), note: pct > 0 ? pct + "% smaller" : "not smaller than the original" };
+    });
+    wireShell(async files => {
+      if (isBulk()) {
+        await previewFirst(files);
+        const el = $("#estimate");
+        if (el) el.textContent = "Bulk mode: the quality above applies to every image.";
+        renderQueue();
+        return;
+      }
+      hideQueue();
+      try { await loadPreview(files[0]); estimate(); } catch (e) { showError(e.message); }
+    });
     function outType() {
       const f = state.files[0];
       const t = f && f.type;
       return t === "image/png" || t === "image/webp" ? t : "image/jpeg";
     }
     async function estimate() {
-      if (!state.img) return;
+      if (!state.img || isBulk()) return;
       const q = num("#quality", 80) / 100;
       try {
         const b = await encodeImage(state.img, { type: outType(), q });
@@ -905,6 +1233,7 @@ const IMPL = {
     if (q) q.addEventListener("input", () => { qv.textContent = q.value + "%"; clearTimeout(estimateTimer); estimateTimer = setTimeout(estimate, 220); });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Compressing", zipName: "imagestow-compressed-images.zip" });
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
@@ -921,17 +1250,35 @@ const IMPL = {
   },
 
   "compress-to-size": () => {
-    wireShell(async files => { try { await loadPreview(files[0]); } catch (e) { showError(e.message); } });
+    function targetKb() {
+      const sel = document.querySelector('input[name="target"]:checked');
+      const kb = sel && sel.value === "custom" ? num("#customKb", 200) : num("input[name=target]:checked", NaN) || parseFloat(sel ? sel.value : "200");
+      return Math.max(5, kb);
+    }
+    const processOne = file => withDecoded(file, async img => {
+      const kb = targetKb();
+      const res = await compressToTarget(img, kb * 1024, "image/jpeg");
+      return {
+        blob: res.blob,
+        name: outName(file, "under-" + Math.round(kb) + "kb", "jpg"),
+        note: res.reached ? "under " + kb + " KB ✓" : "smallest good copy we could make"
+      };
+    });
+    wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      hideQueue();
+      try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+    });
     $$('input[name="target"]').forEach(r => r.addEventListener("change", () => {
       const custom = document.querySelector('input[name="target"]:checked');
       $("#customKbWrap").classList.toggle("hidden", !(custom && custom.value === "custom"));
     }));
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Squeezing", zipName: "imagestow-compressed-images.zip" });
       if (!state.img) return showError("Pick an image first.");
-      const sel = document.querySelector('input[name="target"]:checked');
-      const kb = sel && sel.value === "custom" ? num("#customKb", 200) : num("input[name=target]:checked", NaN) || parseFloat(sel ? sel.value : "200");
-      const target = Math.max(5, kb) * 1024;
+      const kb = targetKb();
+      const target = kb * 1024;
       busy(btn, true, "Squeezing to under " + kb + " KB…");
       try {
         const res = await compressToTarget(state.img, target, "image/jpeg");
@@ -948,47 +1295,40 @@ const IMPL = {
   },
 
   "bulk-compress": () => {
-    wireShell(files => {
-      const t = $("#thumbs");
-      if (t) { t.innerHTML = ""; files.forEach(f => { const i = document.createElement("img"); i.src = URL.createObjectURL(f); i.alt = f.name; t.appendChild(i); }); }
+    const processOne = file => withDecoded(file, async img => {
+      const type = file.type === "image/webp" ? "image/webp" : file.type === "image/png" ? "image/png" : "image/jpeg";
+      const blob = await encodeImage(img, { type, q: num("#quality", 80) / 100 });
+      const pct = Math.max(0, Math.round((1 - blob.size / file.size) * 100));
+      return { blob, name: outName(file, "compressed", mimeExt(type)), note: pct > 0 ? pct + "% smaller" : "not smaller than the original" };
     });
+    wireShell(files => { renderQueue(true); });
     const q = $("#quality"), qv = $("#qualityVal");
     if (q && qv) q.addEventListener("input", () => qv.textContent = q.value + "%");
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
       if (!state.files.length) return showError("Pick at least one image first.");
-      busy(btn, true, "Loading ZIP maker…");
-      try {
-        await loadScriptOnce(CDN.zip);
-        if (!window.JSZip) throw new Error("The ZIP library did not load. Check your connection and try again.");
-        const quality = num("#quality", 80) / 100;
-        const zip = new window.JSZip();
-        let before = 0, after = 0, done = 0;
-        const lines = [];
-        for (const f of state.files) {
-          busy(btn, true, "Compressing " + (done + 1) + " of " + state.files.length + "…");
-          try {
-            const { img } = await fileToImage(f);
-            const type = f.type === "image/webp" ? "image/webp" : f.type === "image/png" ? "image/png" : "image/jpeg";
-            const b = await encodeImage(img, { type, q: quality });
-            zip.file(outName(f, "compressed", mimeExt(type)), b);
-            before += f.size; after += b.size; done++;
-            lines.push(f.name + ": " + fmtBytes(f.size) + " → " + fmtBytes(b.size));
-          } catch (err) { lines.push(f.name + ": skipped (could not be read)"); }
-        }
-        if (!done) throw new Error("None of those images could be read. Try JPG, PNG or WebP images instead.");
-        busy(btn, true, "Zipping…");
-        const zipBlob = await zip.generateAsync({ type: "blob" });
-        const r = resultBox(statsHtml([["Images", String(done)], ["Before (total)", fmtBytes(before)], ["After (total)", fmtBytes(after)]]));
-        const pre = document.createElement("pre"); pre.className = "note"; pre.textContent = lines.join("\n"); r.appendChild(pre);
-        r.appendChild(dlButton(zipBlob, "imagestow-compressed-images.zip", "Download ZIP of " + done + " images"));
-      } catch (err) { showError(err.message); }
-      busy(btn, false);
+      return runBulk(btn, processOne, { verb: "Compressing", zipName: "imagestow-compressed-images.zip" });
     });
   },
 
   "resize-image": () => {
+    const processOne = file => withDecoded(file, async img => {
+      const w = Math.max(1, num("#w", img.naturalWidth)), h = Math.max(1, num("#h", img.naturalHeight));
+      const type = file.type === "image/png" || file.type === "image/webp" ? file.type : "image/jpeg";
+      const blob = await encodeImage(img, { w, h, type, q: 0.92 });
+      return { blob, name: outName(file, w + "x" + h, mimeExt(type)), note: w + " × " + h };
+    });
     wireShell(async files => {
+      if (isBulk()) {
+        const img = await previewFirst(files);
+        if (img) {
+          $("#w").value = img.naturalWidth; $("#h").value = img.naturalHeight;
+          state.extra.ratio = img.naturalWidth / img.naturalHeight;
+        }
+        renderQueue();
+        return;
+      }
+      hideQueue();
       try {
         const img = await loadPreview(files[0]);
         $("#w").value = img.naturalWidth; $("#h").value = img.naturalHeight;
@@ -1011,6 +1351,7 @@ const IMPL = {
     ["w", "h", "pct"].forEach(id => { const el = $("#" + id); if (el) el.addEventListener("input", () => syncFrom(id)); });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Resizing", zipName: "imagestow-resized-images.zip" });
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
@@ -1026,55 +1367,77 @@ const IMPL = {
   },
 
   "resize-social": () => {
-    wireShell(async files => { try { await loadPreview(files[0]); } catch (e) { showError(e.message); } });
+    function renderSocial(img) {
+      const [tw, th] = val("#preset").split("x").map(Number);
+      const mode = val("#mode");
+      let canvas;
+      if (mode === "fit") {
+        canvas = makeCanvas(tw, th);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = val("#bgc") || "#ffffff"; ctx.fillRect(0, 0, tw, th);
+        const s = Math.min(tw / img.naturalWidth, th / img.naturalHeight);
+        ctx.drawImage(img, (tw - img.naturalWidth * s) / 2, (th - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+      } else {
+        const s = Math.max(tw / img.naturalWidth, th / img.naturalHeight);
+        const sw = tw / s, sh = th / s;
+        canvas = makeCanvas(tw, th);
+        canvas.getContext("2d").drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, tw, th);
+      }
+      return { canvas, tw, th };
+    }
+    const processOne = file => withDecoded(file, async img => {
+      const { canvas, tw, th } = renderSocial(img);
+      const blob = await canvasBlob(canvas, "image/jpeg", 0.92);
+      const label = $("#preset").selectedOptions[0].textContent.replace(/\s+/g, "-").toLowerCase();
+      return { blob, name: outName(file, label, "jpg"), note: tw + " × " + th };
+    });
+    wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      hideQueue();
+      try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+    });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Resizing", zipName: "imagestow-social-images.zip" });
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
+        const res = await processOne(state.files[0]);
         const [tw, th] = val("#preset").split("x").map(Number);
-        const img = state.img;
-        const mode = val("#mode");
-        let canvas;
-        if (mode === "fit") {
-          canvas = makeCanvas(tw, th);
-          const ctx = canvas.getContext("2d");
-          ctx.fillStyle = val("#bgc") || "#ffffff"; ctx.fillRect(0, 0, tw, th);
-          const s = Math.min(tw / img.naturalWidth, th / img.naturalHeight);
-          ctx.drawImage(img, (tw - img.naturalWidth * s) / 2, (th - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
-        } else {
-          const s = Math.max(tw / img.naturalWidth, th / img.naturalHeight);
-          const sw = tw / s, sh = th / s;
-          canvas = makeCanvas(tw, th);
-          canvas.getContext("2d").drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, tw, th);
-        }
-        const blob = await canvasBlob(canvas, "image/jpeg", 0.92);
-        const label = $("#preset").selectedOptions[0].textContent.replace(/\s+/g, "-").toLowerCase();
-        const r = resultBox(statsHtml([["New size", tw + " × " + th], ["File size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, outName(state.files[0], label, "jpg")));
+        const r = resultBox(statsHtml([["New size", tw + " × " + th], ["File size", fmtBytes(res.blob.size)]]));
+        r.appendChild(dlButton(res.blob, res.name));
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
   },
 
   "passport-photo": () => {
-    wireShell(async files => { try { await loadPreview(files[0]); } catch (e) { showError(e.message); } });
+    const processOne = file => withDecoded(file, async img => {
+      const TW = 413, TH = 531;
+      const s = Math.max(TW / img.naturalWidth, TH / img.naturalHeight);
+      const sw = TW / s, sh = TH / s;
+      const canvas = makeCanvas(TW, TH);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = val("#bgc") || "#ffffff"; ctx.fillRect(0, 0, TW, TH);
+      ctx.drawImage(img, (img.naturalWidth - sw) / 2, Math.max(0, (img.naturalHeight - sh) / 2 - img.naturalHeight * 0.08), sw, sh, 0, 0, TW, TH);
+      const blob = await canvasBlob(canvas, "image/jpeg", 0.95);
+      return { blob, name: outName(file, "passport-35x45mm", "jpg"), note: "35 × 45 mm · check the face is fully inside" };
+    });
+    wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      hideQueue();
+      try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+    });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Making passport photos —", zipName: "imagestow-passport-photos.zip" });
       if (!state.img) return showError("Pick a photo first.");
       busy(btn, true);
       try {
-        const TW = 413, TH = 531, img = state.img;
-        const s = Math.max(TW / img.naturalWidth, TH / img.naturalHeight);
-        const sw = TW / s, sh = TH / s;
-        const canvas = makeCanvas(TW, TH);
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = val("#bgc") || "#ffffff"; ctx.fillRect(0, 0, TW, TH);
-        ctx.drawImage(img, (img.naturalWidth - sw) / 2, Math.max(0, (img.naturalHeight - sh) / 2 - img.naturalHeight * 0.08), sw, sh, 0, 0, TW, TH);
-        const blob = await canvasBlob(canvas, "image/jpeg", 0.95);
-        const r = resultBox(statsHtml([["Print size", "35 × 45 mm"], ["Pixels", "413 × 531 (300 dpi)"], ["File size", fmtBytes(blob.size)]]));
+        const res = await processOne(state.files[0]);
+        const r = resultBox(statsHtml([["Print size", "35 × 45 mm"], ["Pixels", "413 × 531 (300 dpi)"], ["File size", fmtBytes(res.blob.size)]]));
         const n = document.createElement("p"); n.className = "note"; n.textContent = "The photo is centre-cropped to the passport ratio, with the crop lifted slightly so heads are not cut. Check your face is fully inside before you print or upload it."; r.appendChild(n);
-        r.appendChild(dlButton(blob, outName(state.files[0], "passport-35x45mm", "jpg")));
+        r.appendChild(dlButton(res.blob, res.name));
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1083,7 +1446,11 @@ const IMPL = {
   /* ----- edit ----- */
   "image-editor": () => {
     const ed = { angle: 0, flipH: false, flipV: false };
-    wireShell(async files => { try { await loadPreview(files[0]); drawPreview(); } catch (e) { showError(e.message); } });
+    wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); drawPreview(); renderQueue(); return; }
+      hideQueue();
+      try { await loadPreview(files[0]); drawPreview(); } catch (e) { showError(e.message); }
+    });
     function filterStr() {
       const b = num("#bright", 100), c = num("#contrast", 100), s = num("#sat", 100);
       let f = "brightness(" + b + "%) contrast(" + c + "%) saturate(" + s + "%)";
@@ -1103,8 +1470,7 @@ const IMPL = {
       if (h > H) { h = H; w = H * rw / rh; }
       return { x: (W - w) / 2, y: (H - h) / 2, w, h };
     }
-    function render(targetW) {
-      const img = state.img;
+    function render(img, targetW) {
       const rot = ((ed.angle % 180) + 180) % 180 !== 0;
       const SW = rot ? img.naturalHeight : img.naturalWidth;
       const SH = rot ? img.naturalWidth : img.naturalHeight;
@@ -1141,7 +1507,7 @@ const IMPL = {
     function drawPreview() {
       if (!state.img) return;
       const stage = $("#stage");
-      const pv = render(760);
+      const pv = render(state.img, 760);
       stage.width = pv.width; stage.height = pv.height;
       stage.getContext("2d").drawImage(pv, 0, 0);
     }
@@ -1160,12 +1526,18 @@ const IMPL = {
       setV("#filter", "none"); setV("#cropratio", "free"); setV("#text", ""); setV("#textsize", "6"); setV("#textcolor", "#ffffff"); setV("#textpos", "bottom-center");
       drawPreview();
     });
+    const processOne = file => withDecoded(file, async img => {
+      const out = render(img, 0);
+      const blob = await canvasBlob(out, "image/jpeg", 0.92);
+      return { blob, name: outName(file, "edited", "jpg"), note: out.width + " × " + out.height };
+    });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Editing", zipName: "imagestow-edited-images.zip" });
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
-        const out = render(0);
+        const out = render(state.img, 0);
         const blob = await canvasBlob(out, "image/jpeg", 0.92);
         const r = resultBox(statsHtml([["New size", out.width + " × " + out.height], ["File size", fmtBytes(blob.size)]]));
         r.appendChild(dlButton(blob, outName(state.files[0], "edited", "jpg")));
@@ -1202,9 +1574,12 @@ const IMPL = {
 
   "rotate-flip": () => {
     const st = { angle: 0, flipH: false, flipV: false };
-    wireShell(async files => { try { await loadPreview(files[0]); draw(); } catch (e) { showError(e.message); } });
-    function render() {
-      const img = state.img;
+    wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); draw(); renderQueue(); return; }
+      hideQueue();
+      try { await loadPreview(files[0]); draw(); } catch (e) { showError(e.message); }
+    });
+    function render(img) {
       const rot = ((st.angle % 180) + 180) % 180 !== 0;
       const W = rot ? img.naturalHeight : img.naturalWidth, H = rot ? img.naturalWidth : img.naturalHeight;
       const c = makeCanvas(W, H), ctx = c.getContext("2d", { willReadFrequently: true });
@@ -1216,7 +1591,7 @@ const IMPL = {
     function draw() {
       if (!state.img) return;
       const stage = $("#stage");
-      const c = render();
+      const c = render(state.img);
       const s = Math.min(760 / c.width, 520 / c.height, 1);
       stage.width = Math.round(c.width * s); stage.height = Math.round(c.height * s);
       stage.getContext("2d").drawImage(c, 0, 0, stage.width, stage.height);
@@ -1225,49 +1600,66 @@ const IMPL = {
     $("#rotR").addEventListener("click", () => { st.angle += 90; draw(); });
     $("#flipH").addEventListener("click", () => { st.flipH = !st.flipH; draw(); });
     $("#flipV").addEventListener("click", () => { st.flipV = !st.flipV; draw(); });
+    const processOne = file => withDecoded(file, async img => {
+      const c = render(img);
+      const type = file.type === "image/png" || file.type === "image/webp" ? file.type : "image/jpeg";
+      const blob = await canvasBlob(c, type, 0.92);
+      return { blob, name: outName(file, "rotated", mimeExt(type)), note: c.width + " × " + c.height };
+    });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Fixing", zipName: "imagestow-rotated-images.zip" });
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
-        const c = render();
-        const f = state.files[0];
-        const type = f.type === "image/png" || f.type === "image/webp" ? f.type : "image/jpeg";
-        const blob = await canvasBlob(c, type, 0.92);
-        const r = resultBox(statsHtml([["New size", c.width + " × " + c.height], ["File size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, outName(f, "rotated", mimeExt(type))));
+        const res = await processOne(state.files[0]);
+        const c = render(state.img);
+        const r = resultBox(statsHtml([["New size", c.width + " × " + c.height], ["File size", fmtBytes(res.blob.size)]]));
+        r.appendChild(dlButton(res.blob, res.name));
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
   },
 
   "add-watermark": () => {
-    wireShell(async files => { try { await loadPreview(files[0]); } catch (e) { showError(e.message); } });
+    const processOne = file => withDecoded(file, async img => {
+      const txt = val("#wmtext").trim();
+      const fs = Math.max(12, img.naturalWidth * num("#wmsize", 5) / 100);
+      const blob = await encodeImage(img, {
+        type: "image/jpeg", q: 0.92,
+        drawExtra(ctx, W, H) {
+          ctx.font = "700 " + fs + "px Arial, sans-serif";
+          ctx.globalAlpha = num("#wmopacity", 55) / 100;
+          ctx.fillStyle = val("#wmcolor") || "#ffffff";
+          const tw = ctx.measureText(txt).width, m = fs * 0.6;
+          const pos = val("#wmpos");
+          const x = pos.includes("left") ? m : pos.includes("right") ? W - tw - m : (W - tw) / 2;
+          const y = pos.startsWith("top") ? m + fs : pos.startsWith("middle") ? H / 2 : H - m;
+          ctx.fillText(txt, x, y);
+          ctx.globalAlpha = 1;
+        }
+      });
+      return { blob, name: outName(file, "watermarked", "jpg"), note: "watermark added" };
+    });
+    wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      hideQueue();
+      try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+    });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, {
+        verb: "Watermarking", zipName: "imagestow-watermarked-images.zip",
+        validate: () => val("#wmtext").trim() ? null : "Type the watermark words first."
+      });
       if (!state.img) return showError("Pick an image first.");
       const txt = val("#wmtext").trim();
       if (!txt) return showError("Type the watermark words first.");
       busy(btn, true);
       try {
-        const img = state.img;
-        const fs = Math.max(12, img.naturalWidth * num("#wmsize", 5) / 100);
-        const blob = await encodeImage(img, {
-          type: "image/jpeg", q: 0.92,
-          drawExtra(ctx, W, H) {
-            ctx.font = "700 " + fs + "px Arial, sans-serif";
-            ctx.globalAlpha = num("#wmopacity", 55) / 100;
-            ctx.fillStyle = val("#wmcolor") || "#ffffff";
-            const tw = ctx.measureText(txt).width, m = fs * 0.6;
-            const pos = val("#wmpos");
-            const x = pos.includes("left") ? m : pos.includes("right") ? W - tw - m : (W - tw) / 2;
-            const y = pos.startsWith("top") ? m + fs : pos.startsWith("middle") ? H / 2 : H - m;
-            ctx.fillText(txt, x, y);
-            ctx.globalAlpha = 1;
-          }
-        });
-        const r = resultBox(statsHtml([["File size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, outName(state.files[0], "watermarked", "jpg")));
+        const res = await processOne(state.files[0]);
+        const r = resultBox(statsHtml([["File size", fmtBytes(res.blob.size)]]));
+        r.appendChild(dlButton(res.blob, res.name));
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1333,30 +1725,40 @@ const IMPL = {
   },
 
   "add-background": () => {
-    wireShell(async files => { try { await loadPreview(files[0]); draw(); } catch (e) { showError(e.message); } });
-    function render() {
-      const img = state.img, bw = num("#border", 0);
+    function render(img) {
+      const bw = num("#border", 0);
       const c = makeCanvas(img.naturalWidth + bw * 2, img.naturalHeight + bw * 2);
       const ctx = c.getContext("2d");
       ctx.fillStyle = val("#bgc") || "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(img, bw, bw);
       return c;
     }
+    const processOne = file => withDecoded(file, async img => {
+      const c = render(img);
+      const blob = await canvasBlob(c, "image/png");
+      return { blob, name: outName(file, "background", "png"), note: c.width + " × " + c.height };
+    });
+    wireShell(async files => {
+      if (isBulk()) { await previewFirst(files); draw(); renderQueue(); return; }
+      hideQueue();
+      try { await loadPreview(files[0]); draw(); } catch (e) { showError(e.message); }
+    });
     function draw() {
       if (!state.img) return;
       const pv = $("#previewImg");
-      if (pv) pv.src = render().toDataURL("image/png");
+      if (pv) pv.src = render(state.img).toDataURL("image/png");
     }
     ["bgc", "border"].forEach(id => { const el = $("#" + id); if (el) el.addEventListener("input", draw); });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Adding backgrounds —", zipName: "imagestow-background-images.zip" });
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
-        const c = render();
-        const blob = await canvasBlob(c, "image/png");
-        const r = resultBox(statsHtml([["New size", c.width + " × " + c.height], ["File size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, outName(state.files[0], "background", "png")));
+        const res = await processOne(state.files[0]);
+        const c = render(state.img);
+        const r = resultBox(statsHtml([["New size", c.width + " × " + c.height], ["File size", fmtBytes(res.blob.size)]]));
+        r.appendChild(dlButton(res.blob, res.name));
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1364,7 +1766,32 @@ const IMPL = {
 
   /* ----- privacy & utility ----- */
   "remove-metadata": () => {
+    const processOne = async file => {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      let blob, note;
+      if (buf[0] === 0xFF && buf[1] === 0xD8) {
+        const clean = stripJpegMetadata(buf);
+        const check = parseJpegExif(clean);
+        if (check.found) throw new Error("The hidden details could not be fully removed from this file.");
+        blob = new Blob([clean], { type: "image/jpeg" });
+        note = "lossless — pixels untouched";
+      } else {
+        blob = await withDecoded(file, img => {
+          const type = file.type === "image/webp" ? "image/webp" : "image/png";
+          return encodeImage(img, { type, q: 0.95 });
+        });
+        note = "fresh clean copy";
+      }
+      return { blob, name: outName(file, "clean", mimeExt(blob.type)), note };
+    };
     wireShell(async files => {
+      if (isBulk()) {
+        await previewFirst(files);
+        renderQueue();
+        resultBox('<p class="note">' + files.length + ' photos picked. Press the button to remove the hidden camera, date and GPS details from every one of them.</p>');
+        return;
+      }
+      hideQueue();
       try {
         try { await loadPreview(files[0]); } catch (e) {}
         const meta = await readMetadata(files[0]);
@@ -1381,6 +1808,7 @@ const IMPL = {
       const btn = e.currentTarget;
       const f = state.files[0];
       if (!f) return showError("Pick a photo first.");
+      if (isBulk()) return runBulk(btn, processOne, { verb: "Cleaning", zipName: "imagestow-clean-photos.zip" });
       busy(btn, true);
       try {
         const buf = new Uint8Array(await f.arrayBuffer());

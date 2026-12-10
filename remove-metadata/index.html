@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=152">
+<link rel="stylesheet" href="../styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -79,7 +79,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Remove Photo Metadata — ImageStow","url":"https://imagestow.com/remove-metadata/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Remove hidden EXIF, camera and GPS location data from photos free in your browser, and see what a photo reveals first. No sign-up, and nothing is uploaded.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}},{"@context":"https://schema.org","@type":"HowTo","name":"How to remove photo metadata","step":[{"@type":"HowToStep","position":1,"text":"Add your photo — you will see the hidden details it carries."},{"@type":"HowToStep","position":2,"text":"Press Remove metadata."},{"@type":"HowToStep","position":3,"text":"Download the clean copy and share that one."}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is photo metadata (EXIF)?","acceptedAnswer":{"@type":"Answer","text":"It is information stored inside the image file: camera or phone model, date and time, sometimes the app that edited it — and on many phone photos, the exact GPS location where it was taken."}},{"@type":"Question","name":"Does removing metadata change my photo?","acceptedAnswer":{"@type":"Answer","text":"For JPGs, no — the tool cuts out only the hidden detail blocks and leaves the picture pixels exactly as they were. For PNG and WebP it makes a fresh copy of the picture, which carries no old details."}},{"@type":"Question","name":"Why should I remove it before sharing?","acceptedAnswer":{"@type":"Answer","text":"A photo of something you are selling can reveal your home address through its GPS data. A clean copy shares the picture — nothing else."}},{"@type":"Question","name":"Are my photos uploaded to be cleaned?","acceptedAnswer":{"@type":"Answer","text":"No. Cleaning happens in your browser. Sending your photo to a server to remove its location would defeat the point."}}]}]</script>
 </head>
-<body data-tool="remove-metadata">
+<body data-tool="remove-metadata" data-multi="1">
 <header class="site"><div class="wrap">
 <a class="logo" href="../"><img src="../logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="../#tools">All tools</a><a class="nav-extra" href="../compress-image/">Compress</a><a class="nav-extra" href="../heic-to-jpg/">HEIC to JPG</a><a href="../about/">About</a><a href="../privacy/">Privacy</a>
@@ -90,13 +90,14 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <h1>Remove Photo Metadata</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>Photos quietly carry hidden details — the phone model, the date, and often the exact GPS spot where the photo was taken. ImageStow shows you what your photo carries, then makes a clean copy with those details removed, in your browser. For JPGs the pixels are untouched. Nothing is uploaded.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
-<span class="big">Tap to choose an image, or drop it here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.</span>
-<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+<span class="big">Tap to choose images, or drop them here</span>
+<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
 <div class="preview"><img id="previewImg" alt="Preview of your image"></div>
+<div class="queue hidden" id="bulkQueue"></div>
 <div class="controls"><button class="btn" id="runBtn">Remove metadata</button></div>
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
@@ -118,5 +119,5 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=152"></script>
+<script src="../app.js?v=160"></script>
 </body></html>

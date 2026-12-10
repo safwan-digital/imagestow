@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=152">
+<link rel="stylesheet" href="../styles.css?v=160">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -79,7 +79,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Bulk Compress Images — ImageStow","url":"https://imagestow.com/bulk-compress/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Compress many images at once free in your browser and download them all in one ZIP. No sign-up, no upload, no batch limit and no watermark.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}},{"@context":"https://schema.org","@type":"HowTo","name":"How to compress many images at once","step":[{"@type":"HowToStep","position":1,"text":"Add all the images you want to compress."},{"@type":"HowToStep","position":2,"text":"Set the quality — 80% suits most photos."},{"@type":"HowToStep","position":3,"text":"Press Compress all and download the ZIP."}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How many images can I compress at once?","acceptedAnswer":{"@type":"Answer","text":"As many as your device can handle — there is no batch limit here. Very large sets (hundreds of big photos) may take a while on a phone."}},{"@type":"Question","name":"Is bulk compress free?","acceptedAnswer":{"@type":"Answer","text":"Yes — free, no account, no watermark."}},{"@type":"Question","name":"Are my images uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Every image is compressed in your browser and zipped on your device. Nothing is sent to a server."}},{"@type":"Question","name":"What format do the compressed images keep?","acceptedAnswer":{"@type":"Answer","text":"JPG stays JPG, WebP stays WebP, PNG stays PNG. JPG and WebP shrink the most; PNG photos shrink less because PNG has no quality setting."}}]}]</script>
 </head>
-<body data-tool="bulk-compress">
+<body data-tool="bulk-compress" data-multi="1">
 <header class="site"><div class="wrap">
 <a class="logo" href="../"><img src="../logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="../#tools">All tools</a><a class="nav-extra" href="../compress-image/">Compress</a><a class="nav-extra" href="../heic-to-jpg/">HEIC to JPG</a><a href="../about/">About</a><a href="../privacy/">Privacy</a>
@@ -96,7 +96,8 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </div>
 <div class="work hidden" id="workArea">
 <div class="filebar"><span class="fname" id="fileName"></span><span class="fmeta" id="fileMeta"></span><button type="button" class="fremove" id="removeBtn">✕ Remove</button></div>
-<div class="preview"><div class="thumbs" id="thumbs"></div></div>
+<div class="preview"><div class="queue hidden" id="bulkQueue"></div></div>
+
 <div class="controls"><div class="ctl"><label for="quality">Quality: <span class="val" id="qualityVal">80%</span></label><input type="range" id="quality" min="10" max="100" value="80"></div><button class="btn" id="runBtn">Compress all &amp; make ZIP</button></div>
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
@@ -118,5 +119,5 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=152"></script>
+<script src="../app.js?v=160"></script>
 </body></html>

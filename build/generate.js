@@ -136,7 +136,7 @@ function renderGuide(g) {
 function footer(P) {
   const home = P === "" ? "./" : P;
   return `<footer class="site"><div class="wrap">
-<nav><a href="${home}">All tools</a><a href="${P}about/">About</a><a href="${P}privacy/">Privacy</a><a href="${P}terms/">Terms</a><a href="${P}contact/">Contact</a><a href="${P}sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a><a href="https://pdfstow.com/">PDFStow — free PDF tools</a><a href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Chrome extension</a></nav>
+<nav><a href="${home}">All tools</a><a href="${P}about/">About</a><a href="${P}privacy/">Privacy</a><a href="${P}terms/">Terms</a><a href="${P}contact/">Contact</a><a href="${P}sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a><a href="https://pdfstow.com/">PDFStow — free PDF tools</a><a href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Chrome extension</a><a href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener">Firefox extension</a></nav>
 <div><strong>ImageStow</strong> — free image tools, private by design. Your files are processed in your browser and never uploaded.</div>
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>

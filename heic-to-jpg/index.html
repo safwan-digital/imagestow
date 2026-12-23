@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=161">
+<link rel="stylesheet" href="../styles.css?v=162">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -87,11 +87,11 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </div></header>
 <main>
 <div class="tool-head">
-<h1>HEIC to JPG</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>iPhones save photos as HEIC, which many Windows PCs, forms and websites cannot open. Add a HEIC photo here and ImageStow turns it into a normal JPG in your browser, so it opens anywhere. Big photos can take a few seconds. Nothing is uploaded.</p></div>
+<p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p><h1>HEIC to JPG</h1><p class="trustline">Your files never leave your device.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose images, or drop them here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<span class="small">Paste (Ctrl+V) works too. Private — processed on your device. Many at once works — one ZIP for all.</span>
 <input type="file" id="fileInput" accept=".heic,.heif" multiple>
 </div>
 <div class="work hidden" id="workArea">
@@ -102,7 +102,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
 </div></div>
-<section class="copy"><h2>What HEIC is, and why your iPhone uses it</h2><p>Since 2017, iPhones have saved photos in a format called HEIC instead of JPG. It stores the same picture in roughly half the space, which is why a phone full of photos lasts longer before it fills up. The catch is compatibility: many Windows PCs, older programs, web forms and some other phones still cannot open HEIC files at all.</p>
+<section class="copy"><details class="howbox"><summary>How it works &amp; questions</summary><div class="howbody"><p>iPhones save photos as HEIC, which many Windows PCs, forms and websites cannot open. Add a HEIC photo here and ImageStow turns it into a normal JPG in your browser, so it opens anywhere. Big photos can take a few seconds. Nothing is uploaded.</p><h2>What HEIC is, and why your iPhone uses it</h2><p>Since 2017, iPhones have saved photos in a format called HEIC instead of JPG. It stores the same picture in roughly half the space, which is why a phone full of photos lasts longer before it fills up. The catch is compatibility: many Windows PCs, older programs, web forms and some other phones still cannot open HEIC files at all.</p>
 <h2>How the conversion works here</h2><p>A browser cannot read HEIC on its own, so when you open this tool — and only this tool — the page downloads a small, well-known reader library. That library decodes your photo on your device, and the tool saves it again as a standard JPG, the format every computer, phone and form accepts. The copy looks the same as the original to the eye; converting cannot add detail back, and because JPG stores pictures less efficiently than HEIC, the JPG can come out larger than the file you started with. That is normal.</p>
 <h2>When to convert, and when to keep the original</h2><ul><li>Convert when a form, website or shop will not accept the HEIC file.</li><li>Convert when you are sending photos to someone on Windows or Android.</li><li>Convert when a print shop or an office program needs a file it can open.</li><li>Keep the HEIC originals on your phone: they take less space, and things like Live Photos keep their motion only in the original.</li></ul>
 <h2>Your photos stay on your device</h2><p>iPhone photos are often the most personal files a person owns — family, children, documents photographed for safekeeping. Sending them to a conversion server means copies you cannot control. Here there is no server in the loop: the reader library is just code, it runs in your tab, and your photo is never sent anywhere.</p>
@@ -115,15 +115,16 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <details><summary>Why did my HEIC file fail?</summary><p>A few HEIC variants (some live photos and burst shots) cannot be read in a browser. Open the photo in the Photos app, share it as JPG, or take a screenshot and convert that instead.</p></details>
 <details><summary>Can I convert many HEIC photos at once here?</summary><p>This tool takes one photo at a time, so each large file gets your device's full attention and nothing gets mixed up. If you mostly share with people who cannot open HEIC, your iPhone can also save future photos as JPG: in Settings, under Camera and Formats, choose Most Compatible — that changes new photos only, not your existing ones.</p></details>
 <details><summary>Does the JPG copy keep the photo's hidden details, like where it was taken?</summary><p>No. The copy is drawn fresh in your browser, so the original's hidden details — including GPS location — do not carry over. That is usually a plus before sharing. If you need a copy with the details kept, share it from your Photos app instead.</p></details>
-</div>
+</div></div></details>
 <h2>Related tools</h2><div class="related"><a href="../jpg-to-png/">JPG to PNG</a><a href="../compress-image/">Compress Image</a><a href="../images-to-pdf/">Images to PDF</a></div>
 </section>
 </main>
 <footer class="site"><div class="wrap">
 <nav><a href="../">All tools</a><a href="../about/">About</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../contact/">Contact</a><a href="../sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a><a href="https://pdfstow.com/">PDFStow — free PDF tools</a><a href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Chrome extension</a><a href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener">Firefox extension</a></nav>
+<details class="footall"><summary>All tools</summary><nav class="foottools" aria-label="All tools"><a href="../jpg-to-png/">JPG to PNG</a><a href="../png-to-jpg/">PNG to JPG</a><a href="../jpg-to-webp/">JPG to WebP</a><a href="../png-to-webp/">PNG to WebP</a><a href="../webp-to-jpg/">WebP to JPG</a><a href="../webp-to-png/">WebP to PNG</a><a href="../heic-to-jpg/">HEIC to JPG</a><a href="../svg-to-png/">SVG to PNG</a><a href="../webp-to-svg/">WebP to SVG</a><a href="../png-to-svg/">PNG to SVG</a><a href="../jpg-to-svg/">JPG to SVG</a><a href="../heic-to-svg/">HEIC to SVG</a><a href="../gif-to-svg/">GIF to SVG</a><a href="../bmp-to-svg/">BMP to SVG</a><a href="../avif-to-svg/">AVIF to SVG</a><a href="../images-to-pdf/">Images to PDF</a><a href="../compress-image/">Compress Image</a><a href="../compress-to-size/">Compress to a Target Size</a><a href="../bulk-compress/">Bulk Compress Images</a><a href="../resize-image/">Resize Image</a><a href="../resize-social/">Resize for Social Media</a><a href="../passport-photo/">Passport Photo Size</a><a href="../image-editor/">Image Editor</a><a href="../crop-image/">Crop Image</a><a href="../rotate-flip/">Rotate & Flip</a><a href="../add-watermark/">Add Watermark</a><a href="../blur-part/">Blur Part of an Image</a><a href="../add-background/">Add Background / Border</a><a href="../remove-metadata/">Remove Photo Metadata</a><a href="../view-metadata/">View Photo Metadata</a><a href="../favicon-generator/">Favicon Generator</a><a href="../colour-picker/">Colour Picker from Image</a></nav></details>
 <div><strong>ImageStow</strong> — free image tools, private by design. Your files are processed in your browser and never uploaded.</div>
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=161"></script>
+<script src="../app.js?v=162"></script>
 </body></html>

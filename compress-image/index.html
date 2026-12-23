@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=161">
+<link rel="stylesheet" href="../styles.css?v=162">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -87,11 +87,11 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </div></header>
 <main>
 <div class="tool-head">
-<h1>Compress Image</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>Add an image and move the quality slider — ImageStow shows the new file size live, in your browser, before you download. Lower quality means a smaller file. Most photos look the same at 80% and come out far smaller. Your image is never uploaded.</p></div>
+<p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p><h1>Compress Image</h1><p class="trustline">Your files never leave your device.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose images, or drop them here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<span class="small">Paste (Ctrl+V) works too. Private — processed on your device. Many at once works — one ZIP for all.</span>
 <input type="file" id="fileInput" accept="image/*" multiple>
 </div>
 <div class="work hidden" id="workArea">
@@ -102,7 +102,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
 </div></div>
-<section class="copy"><h2>What compression actually does</h2><p>A photo file holds far more detail than most screens ever show. Formats like JPG and WebP use that: when a picture is saved, they keep the detail your eyes notice most and let go of the rest. That is why a JPG can be a tenth the size of the same picture stored exactly, pixel for pixel, the way PNG stores it.</p><p>Compressing re-saves the picture at the quality level you choose. A lower quality lets go of more detail, so the file gets smaller. The picture's dimensions do not change — a 4,000-pixel-wide photo stays 4,000 pixels wide. Only the weight of the file changes.</p>
+<section class="copy"><details class="howbox"><summary>How it works &amp; questions</summary><div class="howbody"><p>Add an image and move the quality slider — ImageStow shows the new file size live, in your browser, before you download. Lower quality means a smaller file. Most photos look the same at 80% and come out far smaller. Your image is never uploaded.</p><h2>What compression actually does</h2><p>A photo file holds far more detail than most screens ever show. Formats like JPG and WebP use that: when a picture is saved, they keep the detail your eyes notice most and let go of the rest. That is why a JPG can be a tenth the size of the same picture stored exactly, pixel for pixel, the way PNG stores it.</p><p>Compressing re-saves the picture at the quality level you choose. A lower quality lets go of more detail, so the file gets smaller. The picture's dimensions do not change — a 4,000-pixel-wide photo stays 4,000 pixels wide. Only the weight of the file changes.</p>
 <h2>Who reaches for this tool</h2><p>Anyone who has met a size limit or a slow page:</p><ul><li>A seller whose marketplace caps product photos at a few megabytes each.</li><li>A student or job seeker attaching a photo or scan to an application or an email.</li><li>A website owner whose pages load slowly because every photo is straight off a phone.</li><li>Anyone sharing pictures over a slow connection, where a 6 MB photo crawls and a 600 KB one flies.</li></ul>
 <h2>Choosing the right quality</h2><ul><li>90 to 100 — barely smaller. Worth it only when every detail matters, like a photo you plan to print large.</li><li>80 to 90 — the sweet spot for most photos. Files shrink a lot, and on a screen the difference from the original is hard to spot.</li><li>60 to 79 — noticeably smaller again. Good for previews, thumbnails and quick shares where the picture is seen small.</li><li>Below 60 — use with care. Faces stay readable, but skies and smooth gradients can turn blocky.</li></ul><p>The estimate under the slider updates as you move it, so you can try two or three settings in seconds and keep the one that looks right. There is no upload and no queue between tries.</p>
 <h2>Why your photo is never uploaded</h2><p>Most compressors work on a server: you upload your photo, wait, then download the result and trust that the copy on their machine gets deleted. Here the work happens in your browser, on your device, using the same technology that displays this page. There is no server copy, so there is nothing to delete and nothing to leak. It is also why the tool is instant and has no daily limit.</p>
@@ -115,15 +115,16 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <details><summary>Need an exact size, like under 200 KB?</summary><p>Use our Compress to a Target Size tool — it adjusts everything for you until the file fits.</p></details>
 <details><summary>Can I compress a photo without losing any quality at all?</summary><p>Partly. A PNG can be re-saved with no detail lost, but a photo stored that way stays large. For JPG and WebP, a smaller file always means some detail was let go — at 80 to 90 quality it is detail most eyes cannot see on a screen.</p></details>
 <details><summary>How many times can I compress the same photo?</summary><p>As many as you like, but always start again from the original. Every re-save at a lower quality lets go of a little more detail, and the losses add up. Keep the original file untouched and make each compressed copy from it.</p></details>
-</div>
+</div></div></details>
 <h2>Related tools</h2><div class="related"><a href="../compress-to-size/">Compress to a Target Size</a><a href="../bulk-compress/">Bulk Compress Images</a><a href="../jpg-to-webp/">JPG to WebP</a></div>
 </section>
 </main>
 <footer class="site"><div class="wrap">
 <nav><a href="../">All tools</a><a href="../about/">About</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../contact/">Contact</a><a href="../sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a><a href="https://pdfstow.com/">PDFStow — free PDF tools</a><a href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Chrome extension</a><a href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener">Firefox extension</a></nav>
+<details class="footall"><summary>All tools</summary><nav class="foottools" aria-label="All tools"><a href="../jpg-to-png/">JPG to PNG</a><a href="../png-to-jpg/">PNG to JPG</a><a href="../jpg-to-webp/">JPG to WebP</a><a href="../png-to-webp/">PNG to WebP</a><a href="../webp-to-jpg/">WebP to JPG</a><a href="../webp-to-png/">WebP to PNG</a><a href="../heic-to-jpg/">HEIC to JPG</a><a href="../svg-to-png/">SVG to PNG</a><a href="../webp-to-svg/">WebP to SVG</a><a href="../png-to-svg/">PNG to SVG</a><a href="../jpg-to-svg/">JPG to SVG</a><a href="../heic-to-svg/">HEIC to SVG</a><a href="../gif-to-svg/">GIF to SVG</a><a href="../bmp-to-svg/">BMP to SVG</a><a href="../avif-to-svg/">AVIF to SVG</a><a href="../images-to-pdf/">Images to PDF</a><a href="../compress-image/">Compress Image</a><a href="../compress-to-size/">Compress to a Target Size</a><a href="../bulk-compress/">Bulk Compress Images</a><a href="../resize-image/">Resize Image</a><a href="../resize-social/">Resize for Social Media</a><a href="../passport-photo/">Passport Photo Size</a><a href="../image-editor/">Image Editor</a><a href="../crop-image/">Crop Image</a><a href="../rotate-flip/">Rotate & Flip</a><a href="../add-watermark/">Add Watermark</a><a href="../blur-part/">Blur Part of an Image</a><a href="../add-background/">Add Background / Border</a><a href="../remove-metadata/">Remove Photo Metadata</a><a href="../view-metadata/">View Photo Metadata</a><a href="../favicon-generator/">Favicon Generator</a><a href="../colour-picker/">Colour Picker from Image</a></nav></details>
 <div><strong>ImageStow</strong> — free image tools, private by design. Your files are processed in your browser and never uploaded.</div>
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=161"></script>
+<script src="../app.js?v=162"></script>
 </body></html>

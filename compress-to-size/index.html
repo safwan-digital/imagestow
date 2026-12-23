@@ -22,7 +22,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=161">
+<link rel="stylesheet" href="../styles.css?v=162">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -87,11 +87,11 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </div></header>
 <main>
 <div class="tool-head">
-<h1>Compress to a Target Size</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>Forms and portals reject photos over a size limit — often 200 KB. Pick your target and ImageStow keeps adjusting quality, then size, until the copy fits under it, in your browser. If a target cannot be reached without ruining the picture, it tells you honestly. Nothing is uploaded.</p></div>
+<p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p><h1>Compress to a Target Size</h1><p class="trustline">Your files never leave your device.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose images, or drop them here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all.</span>
+<span class="small">Paste (Ctrl+V) works too. Private — processed on your device. Many at once works — one ZIP for all.</span>
 <input type="file" id="fileInput" accept="image/*" multiple>
 </div>
 <div class="work hidden" id="workArea">
@@ -108,7 +108,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
 </div></div>
-<section class="copy"><h2>Why forms set a size limit</h2><p>Government portals, exam boards, universities and job sites often ask for a photo under 200 KB — sometimes under 100 KB or even 50 KB. The limit keeps thousands of uploads a day manageable on their side. The problem lands on you: a photo straight off a phone is often several megabytes, and the rejection message rarely explains how to make it fit.</p>
+<section class="copy"><details class="howbox"><summary>How it works &amp; questions</summary><div class="howbody"><p>Forms and portals reject photos over a size limit — often 200 KB. Pick your target and ImageStow keeps adjusting quality, then size, until the copy fits under it, in your browser. If a target cannot be reached without ruining the picture, it tells you honestly. Nothing is uploaded.</p><h2>Why forms set a size limit</h2><p>Government portals, exam boards, universities and job sites often ask for a photo under 200 KB — sometimes under 100 KB or even 50 KB. The limit keeps thousands of uploads a day manageable on their side. The problem lands on you: a photo straight off a phone is often several megabytes, and the rejection message rarely explains how to make it fit.</p>
 <h2>How this tool reaches your target</h2><p>There are only two ways to make a photo file smaller: lower its quality, or make the picture itself smaller in pixels. This tool pulls the cheaper lever first. It lowers the quality step by step, checking the real file size after every try. If the lowest sensible quality still misses your target, it shrinks the dimensions a step and starts again, repeating until the copy fits under your limit. You see the final size — and the final dimensions, if they changed — before you download.</p>
 <h2>Which should give: quality or size?</h2><p>Quality usually gives first, because a full-size photo at a moderate quality is easier to read than a tiny photo at perfect quality. The exception is a picture full of small detail — a scanned document, a certificate, a form you photographed. Fine text suffers when quality drops, so for those, a slightly smaller picture at a higher quality stays sharper. This tool follows that order for you: quality first, dimensions only when needed.</p>
 <h2>Built for the photos you least want to upload</h2><p>The photos people shrink for portals are exactly the sensitive ones: ID pictures, passport photos, certificates, signed forms. Sending one to a stranger's server just to make it smaller defeats the purpose. Here the photo is read by your browser and never leaves your device — the squeezing, the checking and the download all happen in this tab.</p>
@@ -121,15 +121,16 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <details><summary>Are my images uploaded?</summary><p>No. All the squeezing happens in your browser; your file never leaves your device.</p></details>
 <details><summary>Will the shrunk photo definitely be accepted by the portal?</summary><p>No tool can promise that — acceptance is the portal's decision, and size is only one of its rules. This tool guarantees the file is under the size you picked. Check the portal's own photo rules for its format and dimension requirements.</p></details>
 <details><summary>Can I shrink a photo to an exact size, like exactly 200 KB?</summary><p>The target is a ceiling, not an exact weight — the copy lands at or just under your limit. Portals ask for files under a maximum, so finishing a little below it is exactly what they want.</p></details>
-</div>
+</div></div></details>
 <h2>Related tools</h2><div class="related"><a href="../compress-image/">Compress Image</a><a href="../bulk-compress/">Bulk Compress Images</a><a href="../resize-image/">Resize Image</a></div>
 </section>
 </main>
 <footer class="site"><div class="wrap">
 <nav><a href="../">All tools</a><a href="../about/">About</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../contact/">Contact</a><a href="../sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a><a href="https://pdfstow.com/">PDFStow — free PDF tools</a><a href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Chrome extension</a><a href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener">Firefox extension</a></nav>
+<details class="footall"><summary>All tools</summary><nav class="foottools" aria-label="All tools"><a href="../jpg-to-png/">JPG to PNG</a><a href="../png-to-jpg/">PNG to JPG</a><a href="../jpg-to-webp/">JPG to WebP</a><a href="../png-to-webp/">PNG to WebP</a><a href="../webp-to-jpg/">WebP to JPG</a><a href="../webp-to-png/">WebP to PNG</a><a href="../heic-to-jpg/">HEIC to JPG</a><a href="../svg-to-png/">SVG to PNG</a><a href="../webp-to-svg/">WebP to SVG</a><a href="../png-to-svg/">PNG to SVG</a><a href="../jpg-to-svg/">JPG to SVG</a><a href="../heic-to-svg/">HEIC to SVG</a><a href="../gif-to-svg/">GIF to SVG</a><a href="../bmp-to-svg/">BMP to SVG</a><a href="../avif-to-svg/">AVIF to SVG</a><a href="../images-to-pdf/">Images to PDF</a><a href="../compress-image/">Compress Image</a><a href="../compress-to-size/">Compress to a Target Size</a><a href="../bulk-compress/">Bulk Compress Images</a><a href="../resize-image/">Resize Image</a><a href="../resize-social/">Resize for Social Media</a><a href="../passport-photo/">Passport Photo Size</a><a href="../image-editor/">Image Editor</a><a href="../crop-image/">Crop Image</a><a href="../rotate-flip/">Rotate & Flip</a><a href="../add-watermark/">Add Watermark</a><a href="../blur-part/">Blur Part of an Image</a><a href="../add-background/">Add Background / Border</a><a href="../remove-metadata/">Remove Photo Metadata</a><a href="../view-metadata/">View Photo Metadata</a><a href="../favicon-generator/">Favicon Generator</a><a href="../colour-picker/">Colour Picker from Image</a></nav></details>
 <div><strong>ImageStow</strong> — free image tools, private by design. Your files are processed in your browser and never uploaded.</div>
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="../tools-data.js"></script>
-<script src="../app.js?v=161"></script>
+<script src="../app.js?v=162"></script>
 </body></html>

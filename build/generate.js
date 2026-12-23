@@ -60,7 +60,7 @@ ${ogUrl}
 <link rel="icon" href="${P}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="${P}favicon-32.png">
 <link rel="apple-touch-icon" href="${P}apple-touch-icon.png">
-<link rel="stylesheet" href="${P}styles.css?v=161">
+<link rel="stylesheet" href="${P}styles.css?v=162">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -137,11 +137,12 @@ function footer(P) {
   const home = P === "" ? "./" : P;
   return `<footer class="site"><div class="wrap">
 <nav><a href="${home}">All tools</a><a href="${P}about/">About</a><a href="${P}privacy/">Privacy</a><a href="${P}terms/">Terms</a><a href="${P}contact/">Contact</a><a href="${P}sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a><a href="https://pdfstow.com/">PDFStow — free PDF tools</a><a href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Chrome extension</a><a href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener">Firefox extension</a></nav>
+<details class="footall"><summary>All tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details>
 <div><strong>ImageStow</strong> — free image tools, private by design. Your files are processed in your browser and never uploaded.</div>
 <div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
 </div></footer>
 <script src="${P}tools-data.js"></script>
-<script src="${P}app.js?v=161"></script>
+<script src="${P}app.js?v=162"></script>
 </body></html>`;
 }
 
@@ -231,18 +232,18 @@ function toolPage(t) {
     : t.ui === "bulk" || t.ui === "pdf" ? '<div class="queue hidden" id="bulkQueue"></div>'
     : '<img id="previewImg" alt="Preview of your image">';
   const bulkHint = t.multiple && t.ui !== "pdf" && t.ui !== "bulk"
-    ? " Pick one image or many — many are done in bulk with the same settings, and you get a download for each plus one ZIP for all."
+    ? " Many at once works — one ZIP for all."
     : "";
   return head({ title: t.title, meta: t.meta, url, ld, cspEval: t.slug === "heic-to-jpg" || t.slug === "heic-to-svg" }, "../") + `
 <body data-tool="${t.slug}"${t.multiple ? ' data-multi="1"' : ""}>
 ${header(HPFX)}
 <main>
 <div class="tool-head">
-<h1>${t.name}</h1><p class="freeline">Free · No sign-up · Nothing uploaded</p><p>${t.answer}</p></div>
+<p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p><h1>${t.name}</h1><p class="trustline">Your files never leave your device.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose ${t.multiple ? "images" : "an image"}, or drop ${t.multiple ? "them" : "it"} here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded.${bulkHint}</span>
+<span class="small">Paste (Ctrl+V) works too. Private — processed on your device.${bulkHint}</span>
 <input type="file" id="fileInput" accept="${t.accept}"${t.multiple ? " multiple" : ""}>
 </div>
 <div class="work hidden" id="workArea">
@@ -253,11 +254,11 @@ ${t.multiple && t.ui !== "bulk" && t.ui !== "pdf" ? '<div class="queue hidden" i
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
 </div></div>
-<section class="copy">${renderGuide(t.guide)}<h2>${t.howto}</h2>
+<section class="copy"><details class="howbox"><summary>How it works &amp; questions</summary><div class="howbody"><p>${t.answer}</p>${renderGuide(t.guide)}<h2>${t.howto}</h2>
 <ol class="steps">${t.steps.map(s => "<li>" + s + "</li>").join("")}</ol>
 <h2>Questions</h2><div class="faq">
 ${t.faqs.map(f => "<details><summary>" + f[0] + "</summary><p>" + f[1] + "</p></details>").join("\n")}
-</div>
+</div></div></details>
 <h2>Related tools</h2><div class="related">${t.related.map(s => '<a href="../' + s + '/">' + bySlug[s].name + "</a>").join("")}</div>
 </section>
 </main>
@@ -268,26 +269,25 @@ function homePage() {
   const HPFX = "";
   const url = BASE + "/";
   const ld = [{ "@context": "https://schema.org", "@type": "SoftwareApplication", name: "ImageStow", url, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, description: "Free image tools — compress, resize, convert and edit images right in your browser. Private by design: files never leave your device. No sign-up.", publisher: { "@type": "Organization", name: "Safwan.Digital", url: "https://safwan.digital" } }];
-  const sections = CATS.map(c => {
-    const cards = TOOLS.filter(t => t.cat === c.id).map(t =>
-      `<a class="card" data-slug="${t.slug}" href="${t.slug}/"><span class="ic">${icon(t.icon)}</span><h3>${t.name}</h3><p>${t.desc}</p></a>`).join("\n");
-    return `<section class="cat" id="cat-${c.id}"><h2>${c.name}</h2><p>${c.blurb}</p><div class="grid">${cards}</div></section>`;
-  }).join("\n");
+  const POPULAR = ["compress-image","compress-to-size","heic-to-jpg","jpg-to-png","resize-image","remove-metadata"];
+  const card = t => `<a class="card" data-slug="${t.slug}" href="${t.slug}/"><span class="ic">${icon(t.icon)}</span><span class="ctext"><h3>${t.name}</h3><p>${t.desc}</p></span></a>`;
+  const sections = `<section class="cat" id="popular"><div class="shead"><h2>Popular</h2></div><div class="grid">${POPULAR.map(x=>card(bySlug[x])).join("\n")}</div></section>`
+    + `<section class="cat" id="all-tools"><div class="shead"><h2>All tools</h2><span class="count">32+</span></div><div class="grid">${TOOLS.filter(t=>!POPULAR.includes(t.slug)).map(card).join("\n")}</div></section>`;
   return head({ title: "ImageStow — Free Image Tools Online, Private by Design", meta: "Free image tools — compress, resize, convert, edit and clean images right in your browser. Private by design: files never leave your device. No sign-up.", url, ld, cspEval: true }, "") + `
 <body data-tool="home-convert" data-multi="1">
 ${header(HPFX)}
 <main>
 <div class="hero">
-<h1>Image tools that keep<br>your photos <em>yours.</em></h1><p class="freeline">Free · No sign-up · Nothing uploaded</p>
-<p>Compress, resize, convert and edit images right in your browser. Your files are never uploaded — everything happens on your device.</p>
-<div class="search-wrap"><input type="search" id="toolSearch" placeholder="Search tools — try “shrink to 200kb” or “iphone photo”" aria-label="Search tools"><div class="search-results hidden" id="searchResults"></div></div>
+<p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p>
+<h1>Every image tool.<br><em>Private. Free.</em></h1>
+<div class="search-wrap"><input type="search" id="toolSearch" placeholder="Search tools — try “compress”" aria-label="Search tools"><div class="search-results hidden" id="searchResults"></div></div>
+<p class="trustline">Your files never leave your device.</p>
 </div>
 <div class="wrap"><div class="tool-shell">
-<h2>Convert an image, right here</h2>
-<p class="note hc-sub">Add any image — the tool reads the file itself to work out what it really is, then makes the format you need. JPG, PNG, WebP, PDF, or an SVG traced from your picture.</p>
+<h2>Convert an image</h2>
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose images, or drop them here</span>
-<span class="small">You can also paste an image (Ctrl+V), or drag one in from another tab. Your file stays on your device — it is never uploaded. Pick one image or many — many are converted in bulk, with a download for each plus one ZIP for all.</span>
+<span class="small">Paste (Ctrl+V) works too. Private — processed on your device.</span>
 <input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple>
 </div>
 <div class="work hidden" id="workArea">
@@ -304,15 +304,15 @@ ${header(HPFX)}
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
 </div></div>
-<section class="copy"><h2>Take ImageStow into every tab</h2>
-<p>The free ImageStow extension for Chrome puts this converter in your browser: right-click any image on a page to convert or resize it on the spot — no new tab, and no upload. The work happens in your browser, exactly like here.</p>
-<p><a class="btn" href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Get the free extension for Chrome</a></p></section>
 <div class="wrap" id="tools">
 ${sections}
-<section class="copy flush"><h2>Why your photos stay private here</h2>
+<section class="copy flush"><details class="howbox"><summary>About ImageStow &amp; extension</summary><div class="howbody"><h2>Take ImageStow into every tab</h2>
+<p>The free ImageStow extension for Chrome puts this converter in your browser: right-click any image on a page to convert or resize it on the spot — no new tab, and no upload. The work happens in your browser, exactly like here.</p>
+<p><a class="btn" href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Get the free extension for Chrome</a></p>
+<h2>Why your photos stay private here</h2>
 <p>Most free image sites make you upload your photo to their server before they will touch it. ImageStow does the work inside your browser instead — the same technology that shows you this page also compresses and converts your images. Close the tab and nothing remains. There is no account, no upload queue and no copy of your picture anywhere but your device.</p>
 <h2>The most-loved tools</h2>
-<p><a href="compress-to-size/">Compress to a Target Size</a> gets a photo under the 200 KB limit that forms and portals demand. <a href="heic-to-jpg/">HEIC to JPG</a> opens iPhone photos anywhere. <a href="remove-metadata/">Remove Photo Metadata</a> strips the hidden location data most people never knew their photos carried. And when a job needs a PDF instead, our sister site <a href="https://pdfstow.com/">PDFStow</a> does it the same private way.</p></section>
+<p><a href="compress-to-size/">Compress to a Target Size</a> gets a photo under the 200 KB limit that forms and portals demand. <a href="heic-to-jpg/">HEIC to JPG</a> opens iPhone photos anywhere. <a href="remove-metadata/">Remove Photo Metadata</a> strips the hidden location data most people never knew their photos carried. And when a job needs a PDF instead, our sister site <a href="https://pdfstow.com/">PDFStow</a> does it the same private way.</p></div></details></section>
 </div>
 </main>
 ${footer(HPFX)}`;

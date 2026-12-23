@@ -60,7 +60,7 @@ ${ogUrl}
 <link rel="icon" href="${P}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="${P}favicon-32.png">
 <link rel="apple-touch-icon" href="${P}apple-touch-icon.png">
-<link rel="stylesheet" href="${P}styles.css?v=164">
+<link rel="stylesheet" href="${P}styles.css?v=165">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -136,10 +136,15 @@ function renderGuide(g) {
 function footer(P) {
   const home = P === "" ? "./" : P;
   return `<footer class="site"><div class="wrap">
-<nav><a href="${home}">All tools</a><a href="${P}about/">About</a><a href="${P}privacy/">Privacy</a><a href="${P}terms/">Terms</a><a href="${P}contact/">Contact</a><a href="${P}sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a><a href="https://pdfstow.com/">PDFStow — free PDF tools</a><a href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Chrome extension</a><a href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener">Firefox extension</a></nav>
-<details class="footall"><summary>All tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details>
-<div><strong>ImageStow</strong> — free image tools, private by design. Your files are processed in your browser and never uploaded.</div>
-<div>Built by <a href="https://safwan.digital">Safwan.Digital</a></div>
+<div class="footbrand"><img src="${P}logo-68.png" alt="ImageStow logo" width="40" height="40"><b>Image<span>Stow</span></b></div>
+<p class="foottrust"><strong>Private by design.</strong> Your files never leave your device. Free, no sign-up, no uploads.</p>
+<nav class="footlinks" aria-label="Footer"><a href="${home}#tools">All tools</a><a href="${P}about/">About</a><a href="${P}about/#how-it-works">How it works</a><a href="${P}privacy/">Privacy</a><a href="${P}terms/">Terms</a><a href="${P}contact/">Contact</a><a href="${P}sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a></nav>
+<div class="footstores">
+<a class="footstore" href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener" aria-label="ImageStow on the Chrome Web Store"><span class="footstore-ic"><img src="${P}assets/chrome-logo.svg" alt="" width="28" height="28"></span><small>Chrome</small></a>
+<a class="footstore" href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener" aria-label="ImageStow on Firefox Add-ons"><span class="footstore-ic"><img src="${P}assets/firefox-logo.svg" alt="" width="28" height="28"></span><small>Firefox</small></a>
+</div>
+<p class="footcredit">ImageStow by <a href="https://safwan.digital">Safwan Digital</a> · Free forever<br><a href="https://pdfstow.com/">PDFStow</a> — free PDF tools</p>
+<details class="footall"><summary>All 32 tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details>
 </div></footer>
 <script src="${P}tools-data.js"></script>
 <script src="${P}app.js?v=162"></script>
@@ -363,7 +368,7 @@ write("about/index.html", prosePage("about", "About ImageStow — Free Image Too
 <p>It was built because the popular free tools all ask for the same thing — your photo, uploaded to their server, often with a batch limit or a sign-up wall. Your photos are personal. A picture of your ID, your product, your family should not need a trip to a stranger's server just to make it smaller.</p>
 <h2>What you can do here</h2>
 <p>There are 32 tools in four groups. Convert changes a picture from one format to another — including iPhone HEIC photos opened as normal JPGs, a set of images packed into one PDF, and pictures traced into SVG vectors. Compress and Resize make a file smaller in weight or in pixels, down to an exact target size when a form demands one. Edit covers the everyday fixes: crop, rotate, a watermark with your own words, and blurring the parts a photo should not show. Privacy and Utility starts with the tools most people did not know they needed — seeing the hidden camera and location details inside a photo, and removing them before you share it. Most tools also work in bulk: add many images at once, set your options once, then download each result on its own or all of them in one ZIP — with no batch limit, because the work happens on your device, not on a server that needs rationing.</p>
-<h2>How it works</h2>
+<h2 id="how-it-works">How it works</h2>
 <p>There is no server doing the work. When you pick a file, your own browser reads it, the tool runs in the page, and the result comes back to you as a download. Close the tab and the picture is gone from the page's memory. That design has honest limits: a browser cannot read every rare file variant — a few kinds of HEIC photo are the known example — and very large files depend on how much memory your device has. When a tool here cannot do something, it says so plainly instead of pretending.</p>
 <h2>What is coming</h2>
 <p>A background remover is planned — the one popular tool ImageStow does not have yet. It needs a heavier model than the other tools use, and it will only be added when it can run privately in the browser, like everything else here. No date is promised; it ships when it works properly.</p>

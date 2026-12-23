@@ -190,3 +190,18 @@ footer.site a:hover{color:var(--ink)}
  .card h3{font-size:14px;margin:0}
  header.site .wrap{gap:10px}
 }
+
+/* Premium subtle effects 2026-12-23 (Safwan mirror): flat, no glow/blur/bounce */
+:root{--shadow:0 1px 2px rgba(26,54,93,.06);--btn-grad:#1a365d;--em-grad:#8a6d2f;--logo-grad:#1a365d;--glass:#fffdf8;--glass2:#fffdf8;--spring:cubic-bezier(.25,.8,.35,1)}
+[data-theme=dark]{--shadow:0 1px 2px rgba(0,0,0,.35);--btn-grad:#24466e;--em-grad:#c5a059;--logo-grad:#e3c078;--glass:#101c30;--glass2:#101c30}
+body{background:var(--bg)}
+.glass,header,.card,.panel{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--shadow)}
+.card{border:1px solid var(--card-stroke);transition:border-color .18s ease,background .18s ease}
+.card:hover{transform:none;box-shadow:var(--shadow);border-color:rgba(var(--acc-rgb),.45)}
+.card:active,.icon-btn:active,.btn:active{transform:none}
+.hero h1 em,.logo span{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--em-grad)}
+.logo span{color:var(--ink)}
+.btn{background:var(--btn-grad);box-shadow:none;transition:background .18s ease}
+.btn:hover{filter:none;box-shadow:none}
+.drop{border:1.5px solid rgba(var(--acc-rgb),.35);background:var(--glass2)}
+.drop:hover,.drop.over{box-shadow:none;border-color:var(--accent)}

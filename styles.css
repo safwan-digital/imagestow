@@ -256,3 +256,9 @@ footer.site .footall[open]>summary::before{content:"▾ "}
 footer.site .foottools{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;padding:6px 0 4px}
 footer.site .foottools a{color:var(--muted);text-decoration:none;font-size:12px;font-weight:500;padding:5px 8px;border-radius:999px;min-height:0;display:inline-flex;align-items:center}
 footer.site .foottools a:hover{color:var(--ink);background:rgba(var(--acc-rgb),.13)}
+
+/* responsive all-devices guard 2026-12-23 */
+html,body{overflow-x:clip;max-width:100%}
+img,canvas,video,table{max-width:100%}
+footer{margin-left:auto;margin-right:auto}
+.footstores{flex-wrap:wrap;justify-content:center}

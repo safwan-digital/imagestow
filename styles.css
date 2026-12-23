@@ -205,3 +205,19 @@ body{background:var(--bg)}
 .btn:hover{filter:none;box-shadow:none}
 .drop{border:1.5px solid rgba(var(--acc-rgb),.35);background:var(--glass2)}
 .drop:hover,.drop.over{box-shadow:none;border-color:var(--accent)}
+
+/* Footer alignment 2026-12-23 (Safwan mirror): one centered container, same edges as tool grid */
+footer.site .wrap{max-width:1120px;margin:0 auto;text-align:center;justify-items:center}
+footer.site nav{justify-content:center}
+footer.site .footall{width:100%;text-align:center;margin-left:auto;margin-right:auto}
+footer.site .footall>summary{text-align:center}
+footer.site .foottools{justify-content:center}
+footer.site .wrap>div{text-align:center;margin-left:auto;margin-right:auto}
+.howbox{width:100%;box-sizing:border-box;margin-left:auto;margin-right:auto}
+section.copy.flush{max-width:none;width:100%;margin-left:auto;margin-right:auto;padding-left:0;padding-right:0;box-sizing:border-box}
+
+/* Tool options wrap 2026-12-23 (Safwan mirror): no cut at any width/zoom */
+.tool-shell,.drop,.controls,.ctl,.result{min-width:0;max-width:100%;box-sizing:border-box}
+.ctl input,.ctl select,.ctl textarea{max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
+.drop p,.drop .big,.drop .small{white-space:normal;overflow-wrap:anywhere;text-align:center;max-width:100%}
+img,canvas,video{max-width:100%}

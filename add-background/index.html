@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.googletagmanager.com https://*.clarity.ms https://browser.sentry-cdn.com; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https: http: https://cdn.jsdelivr.net https://www.google-analytics.com https://*.google-analytics.com https://*.clarity.ms https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://www.googletagmanager.com https://*.clarity.ms https://browser.sentry-cdn.com; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https: http: https://cdn.jsdelivr.net https://www.google-analytics.com https://*.google-analytics.com https://*.clarity.ms https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Add Background Colour or Border to Image Free | ImageStow</title>
 <meta name="description" content="Put a background colour behind a transparent PNG, or add a coloured border, free in your browser. No sign-up, no upload, no watermark.">
 <meta name="theme-color" content="#1A365D">
@@ -22,7 +22,8 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../styles.css?v=168">
+<link rel="manifest" href="../manifest.json">
+<link rel="stylesheet" href="../styles.css?v=169">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -80,12 +81,12 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Add Background / Border — ImageStow","url":"https://imagestow.com/add-background/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Put a background colour behind a transparent PNG, or add a coloured border, free in your browser. No sign-up, no upload, no watermark.","publisher":{"@type":"Organization","name":"Safwan.Digital","url":"https://safwan.digital"}},{"@context":"https://schema.org","@type":"HowTo","name":"How to add a background or border","step":[{"@type":"HowToStep","position":1,"text":"Add your image (PNG with transparency works best)."},{"@type":"HowToStep","position":2,"text":"Pick the background colour and set a border width if you want one."},{"@type":"HowToStep","position":3,"text":"Press Download for the finished PNG."}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why does my PNG show a black background on some sites?","acceptedAnswer":{"@type":"Answer","text":"Some sites display transparency as black. Putting a real white background behind the picture fixes it everywhere."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes — free, no account, no watermark."}},{"@type":"Question","name":"Does it work on JPG photos too?","acceptedAnswer":{"@type":"Answer","text":"Yes — a JPG has no transparent areas, so the background colour only shows if you add a border around it."}},{"@type":"Question","name":"Are my images uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs in your browser."}}]}]</script>
 </head>
 <body data-tool="add-background" data-multi="1">
-<header class="site"><div class="wrap">
+<a class="skip" href="#main">Skip to the tool</a><header class="site"><div class="wrap">
 <a class="logo" href="../"><img src="../logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="../#tools">All tools</a><a class="nav-extra" href="../compress-image/">Compress</a><a class="nav-extra" href="../heic-to-jpg/">HEIC to JPG</a><a href="../about/">About</a><a href="../privacy/">Privacy</a>
 <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="tb-ico ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="tb-ico ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span class="tb-label">Dark</span></button></nav>
 </div></header>
-<main>
+<main id="main">
 <div class="tool-head">
 <p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p><h1>Add Background / Border</h1><p class="trustline">Your files never leave your device.</p></div>
 <div class="wrap"><div class="tool-shell">
@@ -100,7 +101,7 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <div class="queue hidden" id="bulkQueue"></div>
 <div class="controls"><div class="ctl-row"><div class="ctl"><label for="bgc">Background colour</label><input type="color" id="bgc" value="#ffffff"></div>
 <div class="ctl"><label for="border">Border width (px)</label><input type="range" id="border" min="0" max="200" value="0"></div></div>
-<button class="btn" id="runBtn">Download with background</button></div>
+<button class="btn" id="runBtn">Make image with background</button></div>
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
 </div></div>
@@ -126,6 +127,6 @@ if(document.readyState==="complete")idle();else window.addEventListener("load",i
 <p class="footcredit">ImageStow by <a href="https://safwan.digital">Safwan Digital</a> · Free forever<br><a href="https://pdfstow.com/">PDFStow</a> — free PDF tools</p>
 <details class="footall"><summary>All 32 tools</summary><nav class="foottools" aria-label="All tools"><a href="../jpg-to-png/">JPG to PNG</a><a href="../png-to-jpg/">PNG to JPG</a><a href="../jpg-to-webp/">JPG to WebP</a><a href="../png-to-webp/">PNG to WebP</a><a href="../webp-to-jpg/">WebP to JPG</a><a href="../webp-to-png/">WebP to PNG</a><a href="../heic-to-jpg/">HEIC to JPG</a><a href="../svg-to-png/">SVG to PNG</a><a href="../webp-to-svg/">WebP to SVG</a><a href="../png-to-svg/">PNG to SVG</a><a href="../jpg-to-svg/">JPG to SVG</a><a href="../heic-to-svg/">HEIC to SVG</a><a href="../gif-to-svg/">GIF to SVG</a><a href="../bmp-to-svg/">BMP to SVG</a><a href="../avif-to-svg/">AVIF to SVG</a><a href="../images-to-pdf/">Images to PDF</a><a href="../compress-image/">Compress Image</a><a href="../compress-to-size/">Compress to a Target Size</a><a href="../bulk-compress/">Bulk Compress Images</a><a href="../resize-image/">Resize Image</a><a href="../resize-social/">Resize for Social Media</a><a href="../passport-photo/">Passport Photo Size</a><a href="../image-editor/">Image Editor</a><a href="../crop-image/">Crop Image</a><a href="../rotate-flip/">Rotate & Flip</a><a href="../add-watermark/">Add Watermark</a><a href="../blur-part/">Blur Part of an Image</a><a href="../add-background/">Add Background / Border</a><a href="../remove-metadata/">Remove Photo Metadata</a><a href="../view-metadata/">View Photo Metadata</a><a href="../favicon-generator/">Favicon Generator</a><a href="../colour-picker/">Colour Picker from Image</a></nav></details>
 </div></footer>
-<script src="../tools-data.js"></script>
-<script src="../app.js?v=163"></script>
+
+<script src="../app.js?v=164"></script>
 </body></html>

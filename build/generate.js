@@ -60,7 +60,8 @@ ${ogUrl}
 <link rel="icon" href="${P}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="${P}favicon-32.png">
 <link rel="apple-touch-icon" href="${P}apple-touch-icon.png">
-<link rel="stylesheet" href="${P}styles.css?v=167">
+<link rel="manifest" href="${P}manifest.json">
+<link rel="stylesheet" href="${P}styles.css?v=169">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
@@ -120,7 +121,7 @@ ${ld}
 }
 function header(P) {
   const home = P === "" ? "./" : P;
-  return `<header class="site"><div class="wrap">
+  return `<a class="skip" href="#main">Skip to the tool</a><header class="site"><div class="wrap">
 <a class="logo" href="${home}"><img src="${P}logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
 <nav><a href="${P}#tools">All tools</a><a class="nav-extra" href="${P}compress-image/">Compress</a><a class="nav-extra" href="${P}heic-to-jpg/">HEIC to JPG</a><a href="${P}about/">About</a><a href="${P}privacy/">Privacy</a>
 <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="tb-ico ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="tb-ico ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span class="tb-label">Dark</span></button></nav>
@@ -133,7 +134,7 @@ function renderGuide(g) {
     b[0] === "ul" ? `<ul>${b[1].map(i => `<li>${i}</li>`).join("")}</ul>` : ""
   ).join("")).join("\n");
 }
-function footer(P) {
+function footer(P, withToolsData) {
   const home = P === "" ? "./" : P;
   return `<footer class="site"><div class="wrap">
 <div class="footbrand"><img src="${P}logo-68.png" alt="ImageStow logo" width="40" height="40"><b>Image<span>Stow</span></b></div>
@@ -146,8 +147,8 @@ function footer(P) {
 <p class="footcredit">ImageStow by <a href="https://safwan.digital">Safwan Digital</a> · Free forever<br><a href="https://pdfstow.com/">PDFStow</a> — free PDF tools</p>
 <details class="footall"><summary>All 32 tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details>
 </div></footer>
-<script src="${P}tools-data.js"></script>
-<script src="${P}app.js?v=162"></script>
+${withToolsData ? `<script src="${P}tools-data.js"></script>` : ""}
+<script src="${P}app.js?v=164"></script>
 </body></html>`;
 }
 
@@ -155,7 +156,7 @@ function qualityCtl(def) {
   return `<div class="ctl"><label for="quality">Quality: <span class="val" id="qualityVal">${def}%</span></label><input type="range" id="quality" min="10" max="100" value="${def}"></div>`;
 }
 const CONTROLS = {
-  convert: t => (t.q ? qualityCtl(92) : "") + `<button class="btn" id="runBtn">Convert to ${t.out.split("/")[1].toUpperCase() === "JPEG" ? "JPG" : t.out.split("/")[1].toUpperCase()}</button>`,
+  convert: t => (t.q ? qualityCtl(92) : "") + `<button class="btn" id="runBtn">Convert to ${{ jpeg: "JPG", webp: "WebP", png: "PNG" }[t.out.split("/")[1]] || t.out.split("/")[1].toUpperCase()}</button>`,
   tosvg: t => `<div class="ctl"><label for="colours">Colours: <span class="val" id="coloursVal">16</span></label><input type="range" id="colours" min="2" max="32" value="16"></div>
 <p class="note">This tool traces your picture — it redraws it as shapes. Fewer colours give a cleaner, simpler SVG; more colours keep more detail. Logos, icons and flat graphics trace best; a photo becomes a flat, poster-style drawing. The tracing library loads once, only on this tool.</p>${t.slug === "heic-to-svg" ? `
 <p class="note">The HEIC reader library loads once, only on this tool. Large photos can take a few seconds.</p>` : ""}
@@ -188,7 +189,8 @@ const CONTROLS = {
 <div class="ctl-row"><div class="ctl"><label for="mode">How should it fit?</label><select id="mode"><option value="fill">Fill — crop the edges</option><option value="fit">Fit — whole picture, colour fills gaps</option></select></div>
 <div class="ctl"><label for="bgc">Gap colour (for Fit)</label><input type="color" id="bgc" value="#ffffff"></div></div>
 <button class="btn" id="runBtn">Resize for social media</button>`,
-  passport: () => `<div class="ctl"><label for="bgc">Background colour</label><input type="color" id="bgc" value="#ffffff"></div>
+  passport: () => `<div class="ctl-row"><div class="ctl"><label for="bgc">Background colour</label><input type="color" id="bgc" value="#ffffff"></div><div class="ctl"><label for="ppzoom">Zoom</label><input type="range" id="ppzoom" min="100" max="220" value="100"></div></div>
+<p class="note">The preview shows the exact crop. Drag the photo so your face sits inside the gold oval — the oval is only a guide and is not on the downloaded photo.</p>
 <div class="warn">Use a plain, light background and even light on your face, look straight at the camera, and check your document's official photo rules — size is only one of them.</div>
 <button class="btn" id="runBtn">Make passport photo</button>`,
   editor: () => `<div class="ctl-row"><div class="ctl"><label for="bright">Brightness: <span class="val" id="brightVal">100%</span></label><input type="range" id="bright" min="40" max="160" value="100"></div>
@@ -201,11 +203,11 @@ const CONTROLS = {
 <div class="ctl"><label for="textsize">Text size</label><input type="range" id="textsize" min="3" max="14" value="6"></div></div>
 <div class="ctl-row"><div class="ctl"><label for="textcolor">Text colour</label><select id="textcolor"><option value="#ffffff">White</option><option value="#13233c">Midnight</option><option value="#c5a059">Gold</option><option value="#000000">Black</option></select></div>
 <div class="ctl"><label for="textpos">Text position</label><select id="textpos"><option value="bottom-center">Bottom centre</option><option value="top-center">Top centre</option><option value="middle-center">Middle</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option></select></div></div>
-<div class="btn-row"><button class="btn secondary" id="resetEdits" type="button">Reset all edits</button><button class="btn" id="runBtn">Download edited image</button></div>`,
-  crop: () => `<p class="note">Drag on the picture to draw the box. Drag inside it to move it; drag the gold corner to resize it.</p><button class="btn" id="runBtn">Crop &amp; download</button>`,
-  rotate: () => `<div class="btn-row mb14"><button class="btn secondary" id="rotL" type="button">⟲ Turn left</button><button class="btn secondary" id="rotR" type="button">⟳ Turn right</button><button class="btn secondary" id="flipH" type="button">Flip ↔</button><button class="btn secondary" id="flipV" type="button">Flip ↕</button></div><button class="btn" id="runBtn">Download fixed image</button>`,
+<div class="btn-row"><button class="btn secondary" id="resetEdits" type="button">Reset all edits</button><button class="btn" id="runBtn">Make edited image</button></div>`,
+  crop: () => `<p class="note">Drag on the picture to draw the box. Drag inside it to move it; drag the gold corner to resize it. Keyboard: focus the picture, arrow keys move the box, Shift + arrow keys resize it.</p><button class="btn" id="runBtn">Crop image</button>`,
+  rotate: () => `<div class="btn-row mb14"><button class="btn secondary" id="rotL" type="button">⟲ Turn left</button><button class="btn secondary" id="rotR" type="button">⟳ Turn right</button><button class="btn secondary" id="flipH" type="button">Flip ↔</button><button class="btn secondary" id="flipV" type="button">Flip ↕</button></div><button class="btn" id="runBtn">Make fixed image</button>`,
   watermark: () => `<div class="ctl"><label for="wmtext">Watermark words</label><input type="text" id="wmtext" placeholder="e.g. @yourshop or Your Name" maxlength="60"></div>
-<div class="ctl-row"><div class="ctl"><label for="wmopacity">See-through: <span class="val" id="wmopacityVal">55%</span></label><input type="range" id="wmopacity" min="10" max="100" value="55"></div>
+<div class="ctl-row"><div class="ctl"><label for="wmopacity">Opacity (how strong): <span class="val" id="wmopacityVal">55%</span></label><input type="range" id="wmopacity" min="10" max="100" value="55"></div>
 <div class="ctl"><label for="wmsize">Size</label><input type="range" id="wmsize" min="2" max="12" value="5"></div></div>
 <div class="ctl-row"><div class="ctl"><label for="wmcolor">Colour</label><select id="wmcolor"><option value="#ffffff">White</option><option value="#000000">Black</option><option value="#c5a059">Gold</option></select></div>
 <div class="ctl"><label for="wmpos">Position</label><select id="wmpos"><option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option><option value="top-right">Top right</option><option value="top-left">Top left</option><option value="middle-center">Middle</option></select></div></div>
@@ -213,14 +215,16 @@ const CONTROLS = {
   blur: () => `<div class="ctl-row"><div class="ctl"><label for="mode">Hide style</label><select id="mode"><option value="pixelate">Pixelate (mosaic)</option><option value="blur">Blur</option></select></div>
 <div class="ctl"><label for="strength">Strength</label><input type="range" id="strength" min="6" max="40" value="18"></div></div>
 <p class="note">Drag a box over the part to hide, then press the button below. Repeat for more areas.</p>
-<div class="btn-row"><button class="btn secondary" id="applyBtn" type="button">Hide this area</button><button class="btn" id="runBtn">Download finished image</button></div>`,
+<div class="btn-row"><button class="btn secondary" id="applyBtn" type="button">Hide this area</button><button class="btn secondary" id="undoBtn" type="button">Undo last area</button><button class="btn" id="runBtn">Make finished image</button></div>`,
   background: () => `<div class="ctl-row"><div class="ctl"><label for="bgc">Background colour</label><input type="color" id="bgc" value="#ffffff"></div>
 <div class="ctl"><label for="border">Border width (px)</label><input type="range" id="border" min="0" max="200" value="0"></div></div>
-<button class="btn" id="runBtn">Download with background</button>`,
+<button class="btn" id="runBtn">Make image with background</button>`,
   strip: () => `<button class="btn" id="runBtn">Remove metadata</button>`,
   view: () => `<p class="note">Your photo's hidden details appear below as soon as you add it. Nothing to press.</p>`,
-  favicon: () => `<button class="btn" id="runBtn">Make favicons</button>`,
-  picker: () => `<p class="note">Click anywhere on your image to pick its colour.</p>`
+  favicon: () => `<div class="ctl-row"><div class="ctl"><label for="favMode">If the image is not square</label><select id="favMode"><option value="pad-transparent">Pad — keep the whole image (transparent sides)</option><option value="pad-colour">Pad — keep the whole image (colour sides)</option><option value="crop">Crop the middle square</option></select></div><div class="ctl"><label for="favBg">Pad colour</label><input type="color" id="favBg" value="#ffffff"></div></div>
+<p class="note">You get favicon.ico, PNG sizes for browsers, Apple and Android, a site.webmanifest and a copy-paste HTML snippet.</p>
+<button class="btn" id="runBtn">Make favicons</button>`,
+  picker: () => `<p class="note">Click or drag anywhere on your image to pick its colour. Keyboard: focus the image, move with arrow keys, press Enter.</p>`
 };
 const CANVAS_UI = new Set(["editor", "crop", "rotate", "blur", "picker"]);
 
@@ -233,16 +237,16 @@ function toolPage(t) {
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: t.faqs.map(f => ({ "@type": "Question", name: f[0], acceptedAnswer: { "@type": "Answer", text: f[1] } })) }
   ];
   const preview = CANVAS_UI.has(t.ui)
-    ? '<canvas id="stage" aria-label="Your image — work area"></canvas>'
+    ? '<canvas id="stage" tabindex="0" role="img" aria-label="Your image — work area. Drag to choose an area, or use arrow keys to move the box and Shift plus arrow keys to resize it."></canvas>'
     : t.ui === "bulk" || t.ui === "pdf" ? '<div class="queue hidden" id="bulkQueue"></div>'
     : '<img id="previewImg" alt="Preview of your image">';
   const bulkHint = t.multiple && t.ui !== "pdf" && t.ui !== "bulk"
     ? " Many at once works — one ZIP for all."
     : "";
-  return head({ title: t.title, meta: t.meta, url, ld, cspEval: t.slug === "heic-to-jpg" || t.slug === "heic-to-svg" }, "../") + `
+  return head({ title: t.title, meta: t.meta, url, ld, cspEval: !!t.multiple || t.slug === "images-to-pdf" }, "../") + `
 <body data-tool="${t.slug}"${t.multiple ? ' data-multi="1"' : ""}>
 ${header(HPFX)}
-<main>
+<main id="main">
 <div class="tool-head">
 <p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p><h1>${t.name}</h1><p class="trustline">Your files never leave your device.</p></div>
 <div class="wrap"><div class="tool-shell">
@@ -281,7 +285,7 @@ function homePage() {
   return head({ title: "ImageStow — Free Image Tools Online, Private by Design", meta: "Free image tools — compress, resize, convert, edit and clean images right in your browser. Private by design: files never leave your device. No sign-up.", url, ld, cspEval: true }, "") + `
 <body data-tool="home-convert" data-multi="1">
 ${header(HPFX)}
-<main>
+<main id="main">
 <div class="hero">
 <p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p>
 <h1>Every image tool.<br><em>Private. Free.</em></h1>
@@ -320,7 +324,7 @@ ${sections}
 <p><a href="compress-to-size/">Compress to a Target Size</a> gets a photo under the 200 KB limit that forms and portals demand. <a href="heic-to-jpg/">HEIC to JPG</a> opens iPhone photos anywhere. <a href="remove-metadata/">Remove Photo Metadata</a> strips the hidden location data most people never knew their photos carried. And when a job needs a PDF instead, our sister site <a href="https://pdfstow.com/">PDFStow</a> does it the same private way.</p></div></details></section>
 </div>
 </main>
-${footer(HPFX)}`;
+${footer(HPFX, true)}`;
 }
 
 function prosePage(slug, title, meta, h1, bodyHtml) {
@@ -330,7 +334,7 @@ function prosePage(slug, title, meta, h1, bodyHtml) {
   return head({ title, meta, url, ld }, "../") + `
 <body>
 ${header(HPFX)}
-<main><div class="prose"><h1>${h1}</h1>${bodyHtml}</div></main>
+<main id="main"><div class="prose"><h1>${h1}</h1>${bodyHtml}</div></main>
 ${footer(HPFX)}`;
 }
 
@@ -400,12 +404,12 @@ write("contact/index.html", prosePage("contact", "Contact ImageStow — Question
 <p>ImageStow is built by <a href="https://safwan.digital">Safwan.Digital</a>.</p>`));
 
 write("404.html", head({ title: "Page not found — ImageStow", meta: "That page does not exist. Browse all free ImageStow tools instead.", url: BASE + "/404.html", noindex: true, noCanonical: true }, "/") + `
-<body>${header("/")}<main><div class="prose"><h1>That page is not here</h1><p>The link may be old or mistyped. <a href="/">See all the image tools</a> instead.</p></div></main>${footer("/")}`);
+<body>${header("/")}<main id="main"><div class="prose"><h1>That page is not here</h1><p>The link may be old or mistyped. <a href="/">See all the image tools</a> instead.</p></div></main>${footer("/", true)}`);
 
 const urls = ["/", ...TOOLS.map(t => "/" + t.slug + "/"), "/privacy/", "/about/", "/terms/", "/contact/"];
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` + urls.map(u => `<url><loc>${BASE}${u}</loc></url>`).join("\n") + "\n</urlset>\n");
 write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${BASE}/sitemap.xml\n`);
 write("llms.txt", `# ImageStow — Free Image Tools, Private by Design\n\n> Free image tools that run 100% in the browser: files are never uploaded, no sign-up. Built by Safwan.Digital. Sister site: PDFStow (PDF tools, same rule).\n\n## Tools\n` + TOOLS.map(t => `- [${t.name}](${BASE}/${t.slug}/): ${t.desc}`).join("\n") + `\n\n## Pages\n- [About](${BASE}/about/)\n- [Privacy](${BASE}/privacy/)\n- [Terms](${BASE}/terms/)\n- [Contact](${BASE}/contact/)\n`);
-write("manifest.json", JSON.stringify({ name: "ImageStow — Free Image Tools", short_name: "ImageStow", description: "Free image tools in your browser. Private by design.", start_url: ".", scope: ".", display: "standalone", background_color: "#070d1a", theme_color: "#1A365D", icons: [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }, { src: "icon-512.png", sizes: "512x512", type: "image/png" }] }, null, 2));
+write("manifest.json", JSON.stringify({ name: "ImageStow — Free Image Tools", short_name: "ImageStow", description: "Free image tools in your browser. Private by design.", start_url: ".", scope: ".", display: "standalone", background_color: "#f8f4ec", theme_color: "#1A365D", icons: [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }, { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }] }, null, 2));
 write("tools-data.js", "window.ISTOOLS = " + JSON.stringify(TOOLS.map(t => ({ slug: t.slug, name: t.name, cat: t.cat, desc: t.desc, keys: t.keys }))) + ";\n");
 console.log("DONE:", TOOLS.length, "tools,", urls.length, "sitemap URLs");

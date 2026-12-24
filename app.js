@@ -41,7 +41,9 @@ function fmtBytes(n) {
   return (n / (1024 * 1024)).toFixed(2).replace(/\.00$/, "") + " MB";
 }
 function extOf(name) { const m = /\.([a-z0-9]+)$/i.exec(name || ""); return m ? m[1].toLowerCase() : ""; }
-function baseOf(name) { const b = (name || "image").replace(/\.[a-z0-9]+$/i, "").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 100).replace(/-+$/g, ""); return b || "image"; }
+function baseOf(name) { const b = (name || "image").replace(/\.[a-z0-9]+$/i, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 100).replace(/-+$/g, ""); return b || "image"; }
+const REDUCED_MOTION = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function scrollBehavior() { return REDUCED_MOTION ? "auto" : "smooth"; }
 function outName(file, suffix, ext) { return "imagestow-" + baseOf(file && file.name) + (suffix ? "-" + baseOf(suffix) : "") + "." + ext; }
 function mimeExt(mime) { return { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[mime] || "png"; }
 /* Read a file's real format from its first bytes. The file's name and the type it
@@ -78,7 +80,8 @@ function loadScriptOnce(src) {
       return;
     }
     const s = document.createElement("script");
-    s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error("Could not load a needed library. Check your connection and try again."));
+    const timer = setTimeout(() => rej(new Error("A needed library is taking too long to load — your connection may be slow. Check it and try again.")), 25000);
+    s.src = src; s.onload = () => { clearTimeout(timer); res(); }; s.onerror = () => { clearTimeout(timer); rej(new Error("Could not load a needed library. Check your connection and try again.")); };
     if (SRI[src]) { s.integrity = SRI[src]; s.crossOrigin = "anonymous"; }
     document.head.appendChild(s);
   });
@@ -255,23 +258,121 @@ function parseTiff(u8, base) {
   }
   return res;
 }
+/* PNG chunks, WebP chunks and JPEG XMP/IPTC: the hidden details are not only
+   JPEG EXIF. Text chunks (Author, GPS, Description…), eXIf, WebP EXIF/XMP and
+   JPEG XMP all count, and removal strips them losslessly where the format allows. */
+function pngChunks(u8) {
+  const out = []; let i = 8;
+  const asc = (a, b) => Array.from(u8.slice(a, b)).map(c => String.fromCharCode(c)).join("");
+  while (i + 12 <= u8.length) {
+    const len = ((u8[i] << 24) >>> 0) + (u8[i + 1] << 16) + (u8[i + 2] << 8) + u8[i + 3];
+    if (len > u8.length) break;
+    out.push({ type: asc(i + 4, i + 8), start: i, dataStart: i + 8, len, end: i + 12 + len });
+    i += 12 + len;
+    if (out[out.length - 1].type === "IEND") break;
+  }
+  return out;
+}
+function decodeTextBytes(bytes) {
+  try { return new TextDecoder("utf-8").decode(bytes).replace(/\0.*$/s, "").trim(); }
+  catch (e) { return Array.from(bytes).map(c => String.fromCharCode(c)).join("").trim(); }
+}
+function xmpRows(text, rows) {
+  const grab = (re, label) => { const m = re.exec(text); if (m && m[1].trim()) rows.push([label, decodeTextBytes(new TextEncoder().encode(m[1].trim()))]); };
+  grab(/<dc:creator>[\s\S]*?<rdf:li[^>]*>([^<]+)</, "Creator (XMP)");
+  grab(/<dc:title>[\s\S]*?<rdf:li[^>]*>([^<]+)</, "Title (XMP)");
+  grab(/<dc:description>[\s\S]*?<rdf:li[^>]*>([^<]+)</, "Description (XMP)");
+  grab(/xmp:CreateDate="([^"]+)"/, "Date created (XMP)");
+  grab(/photoshop:Credit="([^"]+)"/, "Credit (XMP)");
+  if (!rows.some(r => r[0].includes("XMP"))) rows.push(["XMP data", "present"]);
+}
+function parsePngMetadata(u8, meta) {
+  meta.format = "PNG";
+  meta.pngWidth = ((u8[16] << 24) >>> 0) + (u8[17] << 16) + (u8[18] << 8) + u8[19];
+  meta.pngHeight = ((u8[20] << 24) >>> 0) + (u8[21] << 16) + (u8[22] << 8) + u8[23];
+  for (const ch of pngChunks(u8)) {
+    const data = u8.slice(ch.dataStart, ch.dataStart + ch.len);
+    if (ch.type === "tEXt" || ch.type === "iTXt") {
+      const nul = data.indexOf(0);
+      if (nul > 0) {
+        const key = decodeTextBytes(data.slice(0, nul));
+        let val = "";
+        if (ch.type === "tEXt") val = decodeTextBytes(data.slice(nul + 1));
+        else { /* iTXt: keyword\0 compressionFlag compressionMethod language\0 translated\0 text */
+          let j = nul + 3; const skip = () => { while (j < data.length && data[j] !== 0) j++; j++; };
+          skip(); skip(); val = data[nul + 1] === 1 ? "(compressed text)" : decodeTextBytes(data.slice(j));
+        }
+        if (key) meta.extra.push([key, val.slice(0, 300) || "(empty)"]);
+      }
+    } else if (ch.type === "zTXt") {
+      const nul = data.indexOf(0);
+      if (nul > 0) meta.extra.push([decodeTextBytes(data.slice(0, nul)), "(compressed text)"]);
+    } else if (ch.type === "eXIf") {
+      try { const ex = parseTiff(u8, ch.dataStart); if (Object.keys(ex).length) meta.exif = Object.assign({}, meta.exif, ex); } catch (e) {}
+      meta.extra.push(["EXIF block", "present"]);
+    } else if (ch.type === "tIME" && data.length >= 7) {
+      const y = (data[0] << 8) + data[1];
+      meta.extra.push(["Last modified (tIME)", y + "-" + String(data[2]).padStart(2, "0") + "-" + String(data[3]).padStart(2, "0")]);
+    } else if (ch.type === "iCCP") meta.extra.push(["Colour profile (iCCP)", "present"]);
+  }
+}
+function webpChunks(u8) {
+  const out = []; let i = 12;
+  const asc = (a, b) => Array.from(u8.slice(a, b)).map(c => String.fromCharCode(c)).join("");
+  while (i + 8 <= u8.length) {
+    const size = u8[i + 4] + (u8[i + 5] << 8) + (u8[i + 6] << 16) + (u8[i + 7] << 24);
+    out.push({ type: asc(i, i + 4), start: i, dataStart: i + 8, len: size, end: i + 8 + size + (size % 2) });
+    i += 8 + size + (size % 2);
+  }
+  return out;
+}
+const isWebPBytes = u8 => u8.length > 12 && String.fromCharCode(...u8.slice(0, 4)) === "RIFF" && String.fromCharCode(...u8.slice(8, 12)) === "WEBP";
+function parseWebpMetadata(u8, meta) {
+  meta.format = "WebP";
+  for (const ch of webpChunks(u8)) {
+    const data = u8.slice(ch.dataStart, ch.dataStart + ch.len);
+    if (ch.type === "EXIF") {
+      const base = data[0] === 0x45 && data[1] === 0x78 ? ch.dataStart + 6 : ch.dataStart;
+      try { const ex = parseTiff(u8, base); if (Object.keys(ex).length) meta.exif = Object.assign({}, meta.exif, ex); } catch (e) {}
+      meta.extra.push(["EXIF block", "present"]);
+    } else if (ch.type === "XMP ") xmpRows(decodeTextBytes(data), meta.extra);
+    else if (ch.type === "ICCP") meta.extra.push(["Colour profile (ICCP)", "present"]);
+  }
+}
+function parseJpegExtra(u8, meta) {
+  meta.format = "JPG";
+  let i = 2;
+  const asc = (a, b) => Array.from(u8.slice(a, b)).map(c => String.fromCharCode(c)).join("");
+  while (i + 4 <= u8.length && u8[i] === 0xFF) {
+    const marker = u8[i + 1];
+    if (marker === 0xDA || marker === 0xD9) break;
+    const len = (u8[i + 2] << 8) + u8[i + 3];
+    if (len < 2 || i + 2 + len > u8.length) break;
+    const seg = u8.slice(i + 4, i + 2 + len);
+    if (marker === 0xE1 && asc(i + 4, i + 33).startsWith("http://ns.adobe.com/xap/1.0/")) xmpRows(decodeTextBytes(seg.slice(29)), meta.extra);
+    else if (marker === 0xED) meta.extra.push(["IPTC / Photoshop data", "present"]);
+    else if (marker === 0xFE) meta.extra.push(["Comment", decodeTextBytes(seg).slice(0, 300)]);
+    i += 2 + len;
+  }
+}
 async function readMetadata(file) {
   const buf = new Uint8Array(await file.arrayBuffer());
-  const meta = { fileName: file.name, fileSize: file.size, fileType: file.type || ("image/" + extOf(file.name)), exif: null };
+  const meta = { fileName: file.name, fileSize: file.size, fileType: file.type || ("image/" + extOf(file.name)), exif: null, extra: [], format: null, truncated: false };
+  if (buf.length > 4 && buf[0] === 0xFF && buf[1] === 0xD8) meta.truncated = !(buf[buf.length - 2] === 0xFF && buf[buf.length - 1] === 0xD9);
+  else if (buf.length > 24 && buf[0] === 0x89 && buf[1] === 0x50) meta.truncated = !pngChunks(buf).some(c => c.type === "IEND");
   if (buf.length > 4 && buf[0] === 0xFF && buf[1] === 0xD8) {
     const ex = parseJpegExif(buf);
     if (ex.found) meta.exif = ex;
-  } else if (buf.length > 24 && buf[0] === 0x89 && buf[1] === 0x50) {
-    meta.pngWidth = (buf[16] << 24) + (buf[17] << 16) + (buf[18] << 8) + buf[19];
-    meta.pngHeight = (buf[20] << 24) + (buf[21] << 16) + (buf[22] << 8) + buf[23];
-  }
+    parseJpegExtra(buf, meta);
+  } else if (buf.length > 24 && buf[0] === 0x89 && buf[1] === 0x50) parsePngMetadata(buf, meta);
+  else if (isWebPBytes(buf)) parseWebpMetadata(buf, meta);
   return meta;
 }
 function metadataRows(meta, dims) {
   const rows = [];
   rows.push(["File name", meta.fileName]);
   rows.push(["File size", fmtBytes(meta.fileSize)]);
-  rows.push(["File type", meta.fileType]);
+  rows.push(["File type", meta.format ? meta.format + (meta.fileType ? " (" + meta.fileType + ")" : "") : meta.fileType]);
   const w = (meta.exif && meta.exif.pixelWidth) || meta.pngWidth || (dims && dims.w);
   const h = (meta.exif && meta.exif.pixelHeight) || meta.pngHeight || (dims && dims.h);
   if (w && h) rows.push(["Image size", w + " × " + h + " pixels"]);
@@ -284,12 +385,41 @@ function metadataRows(meta, dims) {
     if (e.artist) rows.push(["Artist", e.artist]);
     if (e.gpsLat != null && e.gpsLng != null) rows.push(["GPS location", e.gpsLat.toFixed(6) + ", " + e.gpsLng.toFixed(6)]);
   }
+  (meta.extra || []).forEach(r => rows.push(r));
   return rows;
 }
 function hasHiddenMetadata(meta) {
+  if (meta.extra && meta.extra.length) return true;
   if (!meta.exif) return false;
   const e = meta.exif;
   return !!(e.make || e.model || e.dateTime || e.dateOriginal || e.software || e.artist || e.gpsLat != null);
+}
+/* Lossless strip for PNG/WebP: drop the detail chunks, keep every pixel byte. */
+function stripPngMetadata(u8) {
+  const drop = new Set(["tEXt", "iTXt", "zTXt", "eXIf", "tIME"]);
+  const parts = [u8.slice(0, 8)];
+  for (const ch of pngChunks(u8)) if (!drop.has(ch.type)) parts.push(u8.slice(ch.start, ch.end));
+  const total = parts.reduce((a, b) => a + b.length, 0);
+  const out = new Uint8Array(total); let o = 0;
+  parts.forEach(pt => { out.set(pt, o); o += pt.length; });
+  return out;
+}
+function stripWebpMetadata(u8) {
+  const drop = new Set(["EXIF", "XMP "]);
+  const parts = [];
+  for (const ch of webpChunks(u8)) {
+    if (drop.has(ch.type)) continue;
+    const seg = u8.slice(ch.start, Math.min(ch.end, u8.length));
+    if (ch.type === "VP8X" && seg.length > 8) { seg[8] &= ~0x0C; } /* clear EXIF(0x08)+XMP(0x04) flags */
+    parts.push(seg);
+  }
+  const body = parts.reduce((a, b) => a + b.length, 0);
+  const out = new Uint8Array(12 + body);
+  out.set(u8.slice(0, 12), 0);
+  const riffSize = 4 + body;
+  out[4] = riffSize & 255; out[5] = (riffSize >> 8) & 255; out[6] = (riffSize >> 16) & 255; out[7] = (riffSize >> 24) & 255;
+  let o = 12; parts.forEach(pt => { out.set(pt, o); o += pt.length; });
+  return out;
 }
 
 /* ---------- compress to a target size ---------- */
@@ -339,7 +469,7 @@ function traceImage(img, colours) {
 }
 
 /* ---------- shared page state + shell wiring ---------- */
-const state = { files: [], img: null, url: null, extra: {}, appendNext: false, pick: null };
+const state = { files: [], img: null, url: null, extra: {}, appendNext: false, isAppend: false, pick: null, queueForce: false };
 /* Tools marked data-multi accept many images at once (bulk mode, v1.6.0).
    The five one-at-a-time tools (crop, blur, colour picker, view metadata,
    favicon) have no such mark — the shell keeps only the first image there
@@ -353,6 +483,28 @@ function syncFileBar(trimmed) {
   fm.textContent = list.length > 1
     ? "Total " + fmtBytes(list.reduce((a, b) => a + b.size, 0))
     : fmtBytes(f.size) + (f.type ? " · " + f.type : "") + (trimmed ? " · this tool works on one image at a time, so the rest were left out" : "");
+  /* Honest file bar: real format from the bytes (a misnamed file says so),
+     and animated GIFs warn that tools here use the first frame. */
+  if (list.length === 1) {
+    const mine = f;
+    sniffFormat(f).then(async fmt => {
+      if (state.files[0] !== mine || !fmt) return;
+      const ext = extOf(f.name).replace("jpeg", "jpg");
+      const fmtExt = fmt.toLowerCase().replace("jpeg", "jpg");
+      let extra = "";
+      if (ext && fmtExt !== ext && !(fmt === "HEIC or AVIF")) extra += " · actually a " + fmt + " file (the name says ." + ext + ")";
+      else extra += " · " + fmt;
+      if (fmt === "GIF") {
+        try {
+          const buf = new Uint8Array(await f.slice(0, Math.min(f.size, 4 * 1024 * 1024)).arrayBuffer());
+          let frames = 0;
+          for (let i = 0; i + 1 < buf.length; i++) if (buf[i] === 0x21 && buf[i + 1] === 0xF9) frames++;
+          if (frames > 1) extra += " · animated — tools here use the first frame only, the animation will not be kept";
+        } catch (e) {}
+      }
+      if (state.files[0] === mine) fm.textContent += extra;
+    }).catch(() => {});
+  }
 }
 function showError(msg) {
   const r = $("#result"); if (!r) return;
@@ -395,8 +547,34 @@ function dlButton(blob, name, label, btnClass) {
   a.download = name;
   a.textContent = label || "Download";
   a.addEventListener("click", () => { a.download = cleanDlName(input.value, name); });
+  if (blob && blob.type && blob.type.startsWith("image/")) {
+    const thumb = document.createElement("img");
+    thumb.className = "result-thumb"; thumb.alt = "Preview of the result";
+    thumb.src = URL.createObjectURL(blob);
+    thumb.onerror = () => thumb.remove();
+    wrap.append(thumb);
+  }
   wrap.append(input, a);
   return wrap;
+}
+/* After a result: an obvious next step instead of scrolling back up. */
+function addNextSteps(r) {
+  if (!r || r.querySelector(".nextsteps")) return;
+  const row = document.createElement("div");
+  row.className = "btn-row nextsteps";
+  const again = document.createElement("button");
+  again.type = "button"; again.className = "btn secondary"; again.textContent = "Do another image";
+  again.addEventListener("click", () => {
+    const rb = $("#removeBtn"); if (rb) rb.click();
+    const drop = $("#dropZone");
+    if (drop) { drop.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); drop.focus({ preventScroll: true }); }
+  });
+  const script = document.querySelector('script[src*="app.js"]');
+  const base = script ? (script.getAttribute("src") || "").replace(/app\.js(?:\?.*)?$/, "") : "";
+  const all = document.createElement("a");
+  all.className = "btn secondary"; all.href = base + "#tools"; all.textContent = "All tools";
+  row.append(again, all);
+  r.appendChild(row);
 }
 function statsHtml(items) {
   return '<div class="stats">' + items.map(it => "<div><b>" + it[1] + "</b><span>" + it[0] + "</span></div>").join("") + "</div>";
@@ -404,6 +582,20 @@ function statsHtml(items) {
 function wireShell(onFiles) {
   const input = $("#fileInput"), drop = $("#dropZone");
   if (!input) return;
+  if (drop) {
+    const coarse = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+    const big = drop.querySelector(".big"), small = drop.querySelector(".small");
+    if (big && !coarse) big.textContent = big.textContent.replace(/^Tap/, "Click");
+    if (small && coarse) small.textContent = small.textContent.replace(/Paste \(Ctrl\+V\) works too\.\s*/, "");
+  }
+  if (SLUG === "heic-to-jpg" || SLUG === "heic-to-svg") {
+    const pvWrap = document.querySelector(".preview");
+    if (pvWrap && !pvWrap.querySelector(".pvnote")) {
+      const n = document.createElement("p"); n.className = "note pvnote";
+      n.textContent = "Your preview appears here after converting — browsers cannot show HEIC directly.";
+      pvWrap.appendChild(n);
+    }
+  }
   const rmBtn = $("#removeBtn");
   if (rmBtn) rmBtn.addEventListener("click", () => {
     state.files = []; state.extra = {};
@@ -419,6 +611,9 @@ function wireShell(onFiles) {
   const pick = files => {
     let list = Array.from(files || []).filter(f => f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|svg)$/i.test(f.name)));
     if (!list.length) { showError("That is not an image file. Pick a JPG, PNG, WebP, GIF, SVG or HEIC image."); return; }
+    if (list.every(f => f.size === 0)) { showError("That file is empty (0 bytes) — it holds no picture. Pick the real image file."); return; }
+    list = list.filter(f => f.size > 0);
+    state.isAppend = !!(state.appendNext && MULTI && state.files.length);
     if (state.appendNext && MULTI) list = state.files.concat(list);
     state.appendNext = false;
     let trimmed = false;
@@ -428,7 +623,7 @@ function wireShell(onFiles) {
     $("#workArea").classList.remove("hidden");
     syncFileBar(trimmed);
     $("#result").classList.add("hidden"); $("#result").innerHTML = "";
-    onFiles && onFiles(list); setTimeout(()=>{const wa=$("#workArea");if(wa)wa.scrollIntoView({behavior:"smooth",block:"start"})},80);
+    onFiles && onFiles(list); setTimeout(()=>{const wa=$("#workArea");if(wa&&!wa.classList.contains("hidden")){wa.scrollIntoView({behavior:scrollBehavior(),block:"start"});wa.setAttribute("tabindex","-1");wa.focus({preventScroll:true})}},80);
   };
   state.pick = pick;
   document.addEventListener("input",e=>{const rs=$("#result");if(rs&&!rs.classList.contains("hidden")&&e.target.closest&&e.target.closest(".controls,#workArea")&&!e.target.closest("#result")){rs.classList.add("hidden");rs.innerHTML="";showError("Settings changed — press the button again for a fresh result.");setTimeout(()=>{const er=$("#errorBox");if(er)er.classList.add("hidden")},4000)}});
@@ -582,6 +777,7 @@ function hideQueue() {
 function renderQueue(force) {
   const q = $("#bulkQueue");
   if (!q) return;
+  if (force) state.queueForce = true;
   if (!state.files.length || (!isBulk() && !force)) return hideQueue();
   q.classList.remove("hidden");
   q.innerHTML = "";
@@ -610,6 +806,19 @@ function renderQueue(force) {
     const rm = document.createElement("button");
     rm.type = "button"; rm.className = "qremove"; rm.textContent = "✕";
     rm.title = "Remove " + f.name; rm.setAttribute("aria-label", "Remove " + f.name);
+    const mkMove = (dir, label) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "qmove"; b.textContent = dir < 0 ? "↑" : "↓";
+      b.title = label + " " + f.name; b.setAttribute("aria-label", label + " " + f.name);
+      b.disabled = dir < 0 ? i === 0 : i === state.files.length - 1;
+      b.addEventListener("click", () => {
+        const j = i + dir;
+        if (j < 0 || j >= state.files.length) return;
+        [state.files[i], state.files[j]] = [state.files[j], state.files[i]];
+        renderQueue(state.queueForce);
+      });
+      return b;
+    };
     rm.addEventListener("click", () => {
       state.files.splice(i, 1);
       if (!state.files.length) { const rb = $("#removeBtn"); if (rb) rb.click(); return; }
@@ -617,7 +826,7 @@ function renderQueue(force) {
       syncFileBar(false);
       renderQueue(force);
     });
-    row.append(thumb, info, st, rm);
+    row.append(thumb, info, st, mkMove(-1, "Move up"), mkMove(1, "Move down"), rm);
     q.appendChild(row);
   });
   const add = document.createElement("button");
@@ -670,6 +879,16 @@ function renderBulkResults(results, failures, zipName) {
     ["Before (total)", fmtBytes(before)],
     ["After (total)", fmtBytes(after)]
   ]));
+  const seenNames = {};
+  results.forEach(res => {
+    if (seenNames[res.name]) {
+      const dot = res.name.lastIndexOf(".");
+      let n = 2;
+      while (seenNames[res.name.slice(0, dot) + "-" + n + res.name.slice(dot)]) n++;
+      res.name = res.name.slice(0, dot) + "-" + n + res.name.slice(dot);
+    }
+    seenNames[res.name] = true;
+  });
   const note = document.createElement("p");
   note.className = "note";
   note.textContent = "Download each one on its own, or all of them together in one ZIP.";
@@ -740,7 +959,8 @@ function renderBulkResults(results, failures, zipName) {
   });
   wrap.appendChild(zipBtn);
   r.appendChild(wrap);
-  r.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  addNextSteps(r);
+  r.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
 }
 async function runBulk(btn, processOne, opts) {
   opts = opts || {};
@@ -824,8 +1044,31 @@ function makeRegionSelector(canvas, img) {
     draw();
   });
   canvas.addEventListener("pointerup", () => { drag = null; });
+  let touched = false;
+  canvas.addEventListener("pointerdown", () => { touched = true; });
+  canvas.setAttribute("tabindex", "0");
+  canvas.setAttribute("role", "img");
+  if (!canvas.getAttribute("aria-label")) canvas.setAttribute("aria-label", "Your image — drag to choose the area, or use arrow keys to move the box and Shift plus arrow keys to resize it");
+  canvas.addEventListener("keydown", e => {
+    const step = Math.max(1, Math.round(img.naturalWidth / 100));
+    const k = e.key;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
+    e.preventDefault(); touched = true;
+    if (e.shiftKey) {
+      if (k === "ArrowRight") rect.w = Math.min(img.naturalWidth - rect.x, rect.w + step);
+      if (k === "ArrowLeft") rect.w = Math.max(20, rect.w - step);
+      if (k === "ArrowDown") rect.h = Math.min(img.naturalHeight - rect.y, rect.h + step);
+      if (k === "ArrowUp") rect.h = Math.max(20, rect.h - step);
+    } else {
+      if (k === "ArrowRight") rect.x = Math.min(img.naturalWidth - rect.w, rect.x + step);
+      if (k === "ArrowLeft") rect.x = Math.max(0, rect.x - step);
+      if (k === "ArrowDown") rect.y = Math.min(img.naturalHeight - rect.h, rect.y + step);
+      if (k === "ArrowUp") rect.y = Math.max(0, rect.y - step);
+    }
+    draw();
+  });
   draw();
-  return { getRect: () => ({ x: Math.round(rect.x), y: Math.round(rect.y), w: Math.max(1, Math.round(rect.w)), h: Math.max(1, Math.round(rect.h)) }), redraw: draw, canvas, ctx, scale };
+  return { get touched() { return touched; }, getRect: () => ({ x: Math.round(rect.x), y: Math.round(rect.y), w: Math.max(1, Math.round(rect.w)), h: Math.max(1, Math.round(rect.h)) }), redraw: draw, canvas, ctx, scale };
 }
 
 /* ================= TOOL IMPLEMENTATIONS ================= */
@@ -834,7 +1077,7 @@ const val = id => { const el = $(id); return el ? el.value : ""; };
 const num = (id, d) => { const v = parseFloat(val(id)); return isNaN(v) ? d : v; };
 const checked = id => { const el = $(id); return !!(el && el.checked); };
 
-function simpleConvert(outMime) {
+function simpleConvert(outMime, inFmt) {
   const processOne = file => withDecoded(file, async img => {
     const q = $("#quality") ? num("#quality", 92) / 100 : undefined;
     const blob = await encodeImage(img, { type: outMime, q, bg: outMime === "image/jpeg" ? "#ffffff" : undefined });
@@ -843,7 +1086,13 @@ function simpleConvert(outMime) {
   wireShell(async files => {
     if (isBulk()) { await previewFirst(files); renderQueue(); return; }
     hideQueue();
-    try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+    try {
+      await loadPreview(files[0]);
+      if (inFmt) {
+        const fmt = await sniffFormat(files[0]);
+        if (fmt && fmt !== inFmt) resultBox('<p class="note">Heads up: this file is actually a ' + fmt + ', not a ' + inFmt + '. It will still convert to ' + mimeExt(outMime).toUpperCase().replace("JPG", "JPG") + ' below — or use the homepage converter to pick any format.</p>');
+      }
+    } catch (e) { showError(e.message); }
   });
   const btn = $("#runBtn");
   if (btn) btn.addEventListener("click", async () => {
@@ -855,7 +1104,9 @@ function simpleConvert(outMime) {
       const blob = await encodeImage(state.img, { type: outMime, q, bg: outMime === "image/jpeg" ? "#ffffff" : undefined });
       const name = outName(state.files[0], "", mimeExt(outMime));
       const r = resultBox(statsHtml([["Before", fmtBytes(state.files[0].size)], ["After", fmtBytes(blob.size)], ["New size", state.img.naturalWidth + " × " + state.img.naturalHeight]]));
-      r.appendChild(dlButton(blob, name));
+      if (blob.size > state.files[0].size) { const w = document.createElement("p"); w.className = "note"; w.textContent = "Note: this copy is bigger than the original (" + fmtBytes(state.files[0].size) + " → " + fmtBytes(blob.size) + "). That is normal when converting to a lossless format like PNG."; r.appendChild(w); }
+      if (outMime === "image/jpeg") { const w = document.createElement("p"); w.className = "note"; w.textContent = "JPG cannot hold transparency — any see-through parts became white."; r.appendChild(w); }
+      r.appendChild(dlButton(blob, name)); addNextSteps(r);
     } catch (e) { showError(e.message); }
     busy(btn, false);
   });
@@ -939,16 +1190,39 @@ function traceConvert() {
       note.className = "note";
       note.textContent = "The picture above is the SVG itself, shown as a preview. Download it to get the real vector file.";
       r.appendChild(note);
-      r.appendChild(dlButton(blob, name));
+      r.appendChild(dlButton(blob, name)); addNextSteps(r);
     } catch (e) { showError("We could not trace this image in your browser. Try a smaller image, or a simpler picture — a logo or flat graphic traces best."); }
     busy(btn, false);
   });
 }
 
+/* Copy-report + GPS maps link for the metadata tools. */
+function addReportButtons(r, meta, rows) {
+  const row = document.createElement("div");
+  row.className = "btn-row";
+  const cp = document.createElement("button");
+  cp.type = "button"; cp.className = "btn secondary"; cp.textContent = "Copy this report";
+  cp.addEventListener("click", async () => {
+    const text = rows.map(x => x[0] + ": " + x[1]).join("\n");
+    try { await navigator.clipboard.writeText(text); cp.textContent = "Report copied"; }
+    catch (e) { cp.textContent = "Copy failed — select the table by hand"; }
+  });
+  row.appendChild(cp);
+  if (meta.exif && meta.exif.gpsLat != null && meta.exif.gpsLng != null) {
+    const a = document.createElement("a");
+    a.className = "btn secondary"; a.target = "_blank"; a.rel = "noopener";
+    a.href = "https://www.google.com/maps?q=" + meta.exif.gpsLat.toFixed(6) + "," + meta.exif.gpsLng.toFixed(6);
+    a.textContent = "See GPS place on a map";
+    row.appendChild(a);
+  }
+  r.appendChild(row);
+}
 const IMPL = {
   /* ----- homepage universal converter ----- */
   "home-convert": () => {
     const fmtSel = $("#outFormat"), btn = $("#runBtn");
+    let userChoseFormat = false;
+    fmtSel.addEventListener("change", () => { userChoseFormat = true; });
     wireShell(async files => {
       const f = files[0];
       const line = $("#detectLine");
@@ -980,7 +1254,13 @@ const IMPL = {
       }
       try {
         const img = await loadPreview(f);
-        if (line) line.textContent = (fmt ? "Real format: " + fmt : "Format: " + (f.type || "image")) + " · " + img.naturalWidth + " × " + img.naturalHeight + " pixels · " + fmtBytes(f.size);
+        let suggested = "";
+        if (!userChoseFormat && fmt) {
+          const want = { JPG: "image/webp", PNG: "image/webp", WebP: "image/png", GIF: "image/png", BMP: "image/png", AVIF: "image/jpg" }[fmt];
+          const target = want === "image/jpg" ? "image/jpeg" : want;
+          if (target && fmtSel.value !== target) { fmtSel.value = target; syncCtls(); suggested = " · suggested format chosen below — change it if you like"; }
+        }
+        if (line) line.textContent = (fmt ? "Real format: " + fmt : "Format: " + (f.type || "image")) + " · " + img.naturalWidth + " × " + img.naturalHeight + " pixels · " + fmtBytes(f.size) + suggested;
       } catch (e) { showError(e.message); }
     });
     function syncCtls() {
@@ -1058,19 +1338,21 @@ const IMPL = {
         await new Promise(r => setTimeout(r, 40)); // let the busy label paint before heavy work takes the thread
         const res = await processOne(state.files[0]);
         const r = resultBox(statsHtml(res.items));
-        r.appendChild(dlButton(res.blob, res.name));
+        if (res.blob.size > state.files[0].size) { const w = document.createElement("p"); w.className = "note"; w.textContent = "Note: this copy is bigger than the original (" + fmtBytes(state.files[0].size) + " → " + fmtBytes(res.blob.size) + ")."; r.appendChild(w); }
+        if (fmt === "image/jpeg") { const w = document.createElement("p"); w.className = "note"; w.textContent = "JPG cannot hold transparency — any see-through parts became white."; r.appendChild(w); }
+        r.appendChild(dlButton(res.blob, res.name)); addNextSteps(r);
       } catch (e) { showError(e.message || "Something went wrong converting that image."); }
       busy(btn, false);
     });
   },
 
   /* ----- convert family ----- */
-  "jpg-to-png": () => simpleConvert("image/png"),
-  "png-to-jpg": () => simpleConvert("image/jpeg"),
-  "jpg-to-webp": () => simpleConvert("image/webp"),
-  "png-to-webp": () => simpleConvert("image/webp"),
-  "webp-to-jpg": () => simpleConvert("image/jpeg"),
-  "webp-to-png": () => simpleConvert("image/png"),
+  "jpg-to-png": () => simpleConvert("image/png", "JPG"),
+  "png-to-jpg": () => simpleConvert("image/jpeg", "PNG"),
+  "jpg-to-webp": () => simpleConvert("image/webp", "JPG"),
+  "png-to-webp": () => simpleConvert("image/webp", "PNG"),
+  "webp-to-jpg": () => simpleConvert("image/jpeg", "WebP"),
+  "webp-to-png": () => simpleConvert("image/png", "WebP"),
   "webp-to-svg": () => traceConvert(),
   "png-to-svg": () => traceConvert(),
   "jpg-to-svg": () => traceConvert(),
@@ -1091,7 +1373,9 @@ const IMPL = {
       if (isBulk()) { renderQueue(); return; }
       hideQueue();
       const pv = $("#previewImg"); if (pv) pv.removeAttribute("src");
-      resultBox('<p class="note">HEIC file picked: <b>' + escapeHtml(files[0].name) + "</b> (" + fmtBytes(files[0].size) + '). Press the button to convert it.</p>');
+      const fmt = await sniffFormat(files[0]);
+      if (fmt && fmt !== "HEIC" && fmt !== "HEIC or AVIF") resultBox('<p class="warn">This file is actually a ' + fmt + ', not a HEIC photo — it does not need this tool. Use the homepage converter instead, or press the button and we will try anyway.</p>');
+      else resultBox('<p class="note">HEIC file picked: <b>' + escapeHtml(files[0].name) + "</b> (" + fmtBytes(files[0].size) + '). Press the button to convert it.</p>');
     });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
@@ -1118,7 +1402,7 @@ const IMPL = {
         const pv = $("#previewImg"); if (pv) pv.src = url;
         const name = outName(state.files[0], "", "jpg");
         const r = resultBox(statsHtml([["Before", fmtBytes(state.files[0].size)], ["After (JPG)", fmtBytes(out.size)], ["Size", img.naturalWidth + " × " + img.naturalHeight]]));
-        r.appendChild(dlButton(out, name));
+        r.appendChild(dlButton(out, name)); addNextSteps(r);
       } catch (err) {
         showError("We could not convert this HEIC photo in your browser. Some HEIC photos (like Live Photos) cannot be read here, or the extra code this tool needs did not download. Check your connection and try again, try a different photo, or save the photo as JPG in your phone's Photos app first.");
       }
@@ -1159,7 +1443,7 @@ const IMPL = {
         svgText = await files[0].text();
         const size = parseSvgSize(svgText);
         vbW = size.w; vbH = size.h; ratio = size.ratio;
-        const wEl = $("#width"); if (wEl && !wEl.value) wEl.value = Math.round(vbW) || 1024;
+        const wEl = $("#width"); if (wEl) wEl.value = Math.round(vbW) || 1024;
         await loadPreview(files[0]);
         updateH();
       } catch (e) { showError(e.message); }
@@ -1180,7 +1464,7 @@ const IMPL = {
         const out = await encodeImage(img, { w, h, type: "image/png", bg });
         URL.revokeObjectURL(blobUrl);
         const r = resultBox(statsHtml([["PNG size", w + " × " + h], ["File size", fmtBytes(out.size)]]));
-        r.appendChild(dlButton(out, outName(state.files[0], "", "png")));
+        r.appendChild(dlButton(out, outName(state.files[0], "", "png"))); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1199,28 +1483,36 @@ const IMPL = {
         const { PDFDocument } = window.PDFLib;
         const doc = await PDFDocument.create();
         const a4 = val("#pageSize") === "a4";
+        const skipped = [];
+        let pages = 0;
         for (const f of state.files) {
-          const bytes = new Uint8Array(await f.arrayBuffer());
-          let emb, dims;
-          if (f.type === "image/png" || extOf(f.name) === "png") { emb = await doc.embedPng(bytes); dims = emb.scale(1); }
-          else {
-            const { img } = await fileToImage(f);
-            const jb = await encodeImage(img, { type: "image/jpeg", q: 0.92 });
-            emb = await doc.embedJpg(new Uint8Array(await jb.arrayBuffer())); dims = emb.scale(1);
-          }
-          if (a4) {
-            const page = doc.addPage([595.28, 841.89]);
-            const s = Math.min((595.28 - 56) / dims.width, (841.89 - 56) / dims.height, 1);
-            page.drawImage(emb, { x: (595.28 - dims.width * s) / 2, y: (841.89 - dims.height * s) / 2, width: dims.width * s, height: dims.height * s });
-          } else {
-            const page = doc.addPage([dims.width * 0.75, dims.height * 0.75]);
-            page.drawImage(emb, { x: 0, y: 0, width: dims.width * 0.75, height: dims.height * 0.75 });
-          }
+          try {
+            let emb, dims;
+            const fmt = await sniffFormat(f);
+            if (fmt === "PNG") { emb = await doc.embedPng(new Uint8Array(await f.arrayBuffer())); dims = emb.scale(1); }
+            else {
+              const jb = await withDecoded(f, img => encodeImage(img, { type: "image/jpeg", q: 0.92 }));
+              emb = await doc.embedJpg(new Uint8Array(await jb.arrayBuffer())); dims = emb.scale(1);
+            }
+            if (a4) {
+              const landscape = dims.width > dims.height;
+              const pw = landscape ? 841.89 : 595.28, ph = landscape ? 595.28 : 841.89;
+              const page = doc.addPage([pw, ph]);
+              const s = Math.min((pw - 56) / dims.width, (ph - 56) / dims.height);
+              page.drawImage(emb, { x: (pw - dims.width * s) / 2, y: (ph - dims.height * s) / 2, width: dims.width * s, height: dims.height * s });
+            } else {
+              const page = doc.addPage([dims.width * 0.75, dims.height * 0.75]);
+              page.drawImage(emb, { x: 0, y: 0, width: dims.width * 0.75, height: dims.height * 0.75 });
+            }
+            pages++;
+          } catch (err) { skipped.push(f.name + " — " + ((err && err.message) || "could not be read")); }
         }
+        if (!pages) return showError("None of those images could be put into a PDF. " + (skipped[0] || ""));
         const pdfBytes = await doc.save();
         const blob = new Blob([pdfBytes], { type: "application/pdf" });
-        const r = resultBox(statsHtml([["Pages", String(state.files.length)], ["PDF size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, "imagestow-images.pdf", "Download PDF"));
+        const r = resultBox(statsHtml([["Pages", String(pages)], ["PDF size", fmtBytes(blob.size)]]));
+        if (skipped.length) { const w = document.createElement("pre"); w.className = "note"; w.textContent = "Skipped:\n" + skipped.join("\n"); r.appendChild(w); }
+        r.appendChild(dlButton(blob, "imagestow-images.pdf", "Download PDF")); addNextSteps(r);
       } catch (err) { showError(err.message || "Something went wrong making the PDF."); }
       busy(btn, false);
     });
@@ -1244,7 +1536,15 @@ const IMPL = {
         return;
       }
       hideQueue();
-      try { await loadPreview(files[0]); estimate(); } catch (e) { showError(e.message); }
+      try {
+        await loadPreview(files[0]);
+        const isPng = outType() === "image/png";
+        const qEl = $("#quality");
+        if (qEl) qEl.disabled = isPng;
+        const el = $("#estimate");
+        if (isPng && el) el.textContent = "This is a PNG — PNG has no quality setting, so the slider does nothing. For a much smaller file, convert to JPG or WebP instead.";
+        estimate();
+      } catch (e) { showError(e.message); }
     });
     function outType() {
       const f = state.files[0];
@@ -1252,13 +1552,18 @@ const IMPL = {
       return t === "image/png" || t === "image/webp" ? t : "image/jpeg";
     }
     async function estimate() {
-      if (!state.img || isBulk()) return;
+      if (!state.img || isBulk() || outType() === "image/png") return;
       const q = num("#quality", 80) / 100;
       try {
-        const b = await encodeImage(state.img, { type: outType(), q });
+        /* Estimate on a downscaled copy so a 4000px photo does not re-encode
+           at full size on every slider move; scale the byte count back up. */
+        const img = state.img;
+        const sc = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+        const b = await encodeImage(img, { w, h, type: outType(), q });
+        const est = sc < 1 ? Math.round(b.size / (sc * sc)) : b.size;
         const el = $("#estimate");
-        if (el) el.textContent = "Estimated result: " + fmtBytes(b.size) + " (from " + fmtBytes(state.files[0].size) + ")";
-        state.extra.lastBlob = b;
+        if (el) el.textContent = "Estimated result: about " + fmtBytes(est) + " (from " + fmtBytes(state.files[0].size) + ")";
       } catch (e) {}
     }
     const q = $("#quality"), qv = $("#qualityVal");
@@ -1275,7 +1580,7 @@ const IMPL = {
         const name = outName(state.files[0], "compressed", mimeExt(outType()));
         const r = resultBox(statsHtml([["Before", fmtBytes(before)], ["After", fmtBytes(blob.size)], ["Saved", pct + "%"]]));
         if (blob.size >= before) { const w = document.createElement("p"); w.className = "note"; w.textContent = outType() === "image/png" ? "This copy is not smaller than the original. PNG has no quality setting to lower — for a smaller file, convert the image to JPG or WebP instead." : "This copy is not smaller than the original — the original was already well compressed. Try a lower quality setting."; r.appendChild(w); }
-        r.appendChild(dlButton(blob, name));
+        r.appendChild(dlButton(blob, name)); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1284,9 +1589,14 @@ const IMPL = {
   "compress-to-size": () => {
     function targetKb() {
       const sel = document.querySelector('input[name="target"]:checked');
-      const kb = sel && sel.value === "custom" ? num("#customKb", 200) : num("input[name=target]:checked", NaN) || parseFloat(sel ? sel.value : "200");
-      return Math.max(5, kb);
+      if (sel && sel.value === "custom") {
+        const kb = parseFloat(val("#customKb"));
+        if (isNaN(kb) || kb < 5 || kb > 5000) return null;
+        return kb;
+      }
+      return parseFloat(sel ? sel.value : "200");
     }
+    const targetError = "Type a target size between 5 and 5000 KB first.";
     const processOne = file => withDecoded(file, async img => {
       const kb = targetKb();
       const res = await compressToTarget(img, kb * 1024, "image/jpeg");
@@ -1307,9 +1617,11 @@ const IMPL = {
     }));
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
+      if (targetKb() == null) return showError(targetError);
       if (isBulk()) return runBulk(btn, processOne, { verb: "Squeezing", zipName: "imagestow-compressed-images.zip" });
       if (!state.img) return showError("Pick an image first.");
       const kb = targetKb();
+      if (kb == null) return showError(targetError);
       const target = kb * 1024;
       busy(btn, true, "Squeezing to under " + kb + " KB…");
       try {
@@ -1320,7 +1632,7 @@ const IMPL = {
         const r = resultBox(statsHtml(items));
         if (!res.reached) { const w = document.createElement("p"); w.className = "warn"; w.textContent = "We could not get this image under " + kb + " KB without making it tiny and blurry. This is the smallest good-quality copy we could make (" + fmtBytes(res.blob.size) + "). Try a higher target, or resize the image first."; r.appendChild(w); }
         else { const ok = document.createElement("p"); ok.className = "saved"; ok.textContent = "Done — your copy is under " + kb + " KB."; r.appendChild(ok); }
-        r.appendChild(dlButton(res.blob, name));
+        r.appendChild(dlButton(res.blob, name)); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1345,7 +1657,7 @@ const IMPL = {
 
   "resize-image": () => {
     const processOne = file => withDecoded(file, async img => {
-      let w = Math.max(1, num("#w", img.naturalWidth)), h = Math.max(1, num("#h", img.naturalHeight));
+      let w = Math.min(8000, Math.max(1, num("#w", img.naturalWidth))), h = Math.min(8000, Math.max(1, num("#h", img.naturalHeight)));
       if (isBulk()) { const sc = Math.min(w / img.naturalWidth, h / img.naturalHeight); w = Math.max(1, Math.round(img.naturalWidth * sc)); h = Math.max(1, Math.round(img.naturalHeight * sc)); }
       const type = file.type === "image/png" || file.type === "image/webp" ? file.type : "image/jpeg";
       const blob = await encodeImage(img, { w, h, type, q: 0.92 });
@@ -1378,8 +1690,10 @@ const IMPL = {
         return;
       }
       if (!checked("#lock")) return;
-      if (changed === "w") $("#h").value = Math.max(1, Math.round(num("#w", 1) / ratio));
-      else $("#w").value = Math.max(1, Math.round(num("#h", 1) * ratio));
+      const raw = parseFloat(val("#" + changed));
+      if (isNaN(raw) || raw < 1) return; /* mid-typing: do not fight the user */
+      if (changed === "w") $("#h").value = Math.max(1, Math.round(raw / ratio));
+      else $("#w").value = Math.max(1, Math.round(raw * ratio));
     }
     ["w", "h", "pct"].forEach(id => { const el = $("#" + id); if (el) el.addEventListener("input", () => syncFrom(id)); });
     $("#runBtn").addEventListener("click", async e => {
@@ -1388,12 +1702,14 @@ const IMPL = {
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
-        const w = Math.min(8000, Math.max(1, num("#w", state.img.naturalWidth))), h = Math.min(8000, Math.max(1, num("#h", state.img.naturalHeight))); if(w>=8000||h>=8000)showError("Size capped at 8000px — bigger sizes freeze most phones.");
+        const w = num("#w", NaN), h = num("#h", NaN);
+        if (isNaN(w) || isNaN(h) || w < 1 || h < 1) { busy(btn, false); return showError("Type a width and height of at least 1 pixel."); }
+        if (w > 8000 || h > 8000) { busy(btn, false); return showError("That is bigger than 8000 pixels — sizes that large freeze most phones and browsers. Pick 8000 or less."); }
         const f = state.files[0];
         const type = f.type === "image/png" || f.type === "image/webp" ? f.type : "image/jpeg";
         const blob = await encodeImage(state.img, { w, h, type, q: 0.92 });
         const r = resultBox(statsHtml([["New size", w + " × " + h], ["File size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, outName(f, w + "x" + h, mimeExt(type))));
+        r.appendChild(dlButton(blob, outName(f, w + "x" + h, mimeExt(type)))); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1421,13 +1737,27 @@ const IMPL = {
     const processOne = file => withDecoded(file, async img => {
       const { canvas, tw, th } = renderSocial(img);
       const blob = await canvasBlob(canvas, "image/jpeg", 0.92);
-      const label = $("#preset").selectedOptions[0].textContent.replace(/\s+/g, "-").toLowerCase();
+      const label = $("#preset").selectedOptions[0].textContent.replace(/\([^)]*\)/g, "").split("—")[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").slice(0, 2).join("-") + "-" + tw + "x" + th;
       return { blob, name: outName(file, label, "jpg"), note: tw + " × " + th };
     });
+    let pvRaf = 0;
+    function drawPreview() {
+      if (!state.img) return;
+      cancelAnimationFrame(pvRaf);
+      pvRaf = requestAnimationFrame(() => {
+        const { canvas } = renderSocial(state.img);
+        const sc = Math.min(1, 640 / canvas.width);
+        const pv = $("#previewImg");
+        if (!pv) return;
+        if (sc < 1) { const small = makeCanvas(canvas.width * sc, canvas.height * sc); small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height); pv.src = small.toDataURL("image/jpeg", 0.85); }
+        else pv.src = canvas.toDataURL("image/jpeg", 0.85);
+      });
+    }
+    ["preset", "mode", "bgc"].forEach(id => { const el = $("#" + id); if (el) { el.addEventListener("input", drawPreview); el.addEventListener("change", drawPreview); } });
     wireShell(async files => {
-      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      if (isBulk()) { await previewFirst(files); drawPreview(); renderQueue(); return; }
       hideQueue();
-      try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+      try { await loadPreview(files[0]); drawPreview(); } catch (e) { showError(e.message); }
     });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
@@ -1438,29 +1768,70 @@ const IMPL = {
         const res = await processOne(state.files[0]);
         const [tw, th] = val("#preset").split("x").map(Number);
         const r = resultBox(statsHtml([["New size", tw + " × " + th], ["File size", fmtBytes(res.blob.size)]]));
-        r.appendChild(dlButton(res.blob, res.name));
+        r.appendChild(dlButton(res.blob, res.name)); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
   },
 
   "passport-photo": () => {
-    const processOne = file => withDecoded(file, async img => {
-      const TW = 413, TH = 531;
-      const s = Math.max(TW / img.naturalWidth, TH / img.naturalHeight);
+    const TW = 413, TH = 531;
+    const off = { x: 0, y: 0 }; /* -1..1 drag offset within the spare crop area */
+    function renderPassport(img, guide) {
+      const zoom = Math.max(1, num("#ppzoom", 100) / 100);
+      const s = Math.max(TW / img.naturalWidth, TH / img.naturalHeight) * zoom;
       const sw = TW / s, sh = TH / s;
+      const spareX = Math.max(0, img.naturalWidth - sw), spareY = Math.max(0, img.naturalHeight - sh);
+      const sx = Math.min(spareX, Math.max(0, spareX / 2 + off.x * spareX / 2));
+      const sy = Math.min(spareY, Math.max(0, spareY / 2 - img.naturalHeight * 0.08 + off.y * spareY / 2));
       const canvas = makeCanvas(TW, TH);
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = val("#bgc") || "#ffffff"; ctx.fillRect(0, 0, TW, TH);
-      ctx.drawImage(img, (img.naturalWidth - sw) / 2, Math.max(0, (img.naturalHeight - sh) / 2 - img.naturalHeight * 0.08), sw, sh, 0, 0, TW, TH);
-      const blob = await canvasBlob(canvas, "image/jpeg", 0.95);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, TW, TH);
+      if (guide) {
+        ctx.strokeStyle = "rgba(197,160,89,.95)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(TW / 2, TH * 0.42, TW * 0.30, TH * 0.30, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(197,160,89,.55)"; ctx.lineWidth = 2;
+        ctx.strokeRect(10, 10, TW - 20, TH - 20);
+      }
+      return canvas;
+    }
+    const processOne = file => withDecoded(file, async img => {
+      const blob = await canvasBlob(renderPassport(img, false), "image/jpeg", 0.95);
       return { blob, name: outName(file, "passport-35x45mm", "jpg"), note: "35 × 45 mm · check the face is fully inside" };
     });
+    let pvRaf = 0;
+    function drawPreview() {
+      if (!state.img) return;
+      cancelAnimationFrame(pvRaf);
+      pvRaf = requestAnimationFrame(() => {
+        const pv = $("#previewImg");
+        if (pv) pv.src = renderPassport(state.img, true).toDataURL("image/jpeg", 0.88);
+      });
+    }
+    ["bgc", "ppzoom"].forEach(id => { const el = $("#" + id); if (el) el.addEventListener("input", drawPreview); });
     wireShell(async files => {
-      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      if (!state.isAppend) { off.x = 0; off.y = 0; const z = $("#ppzoom"); if (z) z.value = 100; }
+      if (isBulk()) { await previewFirst(files); drawPreview(); renderQueue(); return; }
       hideQueue();
-      try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+      try { await loadPreview(files[0]); drawPreview(); } catch (e) { showError(e.message); }
     });
+    /* Drag the preview to position the face inside the guide oval. */
+    const pvEl = $("#previewImg");
+    if (pvEl) {
+      pvEl.classList.add("draggable");
+      pvEl.title = "Drag to position your face inside the oval";
+      let drag = null;
+      pvEl.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, ox: off.x, oy: off.y }; pvEl.setPointerCapture(e.pointerId); });
+      pvEl.addEventListener("pointermove", e => {
+        if (!drag) return;
+        const r = pvEl.getBoundingClientRect();
+        off.x = Math.min(1, Math.max(-1, drag.ox - (e.clientX - drag.x) / Math.max(1, r.width) * 2));
+        off.y = Math.min(1, Math.max(-1, drag.oy - (e.clientY - drag.y) / Math.max(1, r.height) * 2));
+        drawPreview();
+      });
+      ["pointerup", "pointercancel"].forEach(ev => pvEl.addEventListener(ev, () => { drag = null; }));
+    }
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
       if (isBulk()) return runBulk(btn, processOne, { verb: "Making passport photos —", zipName: "imagestow-passport-photos.zip" });
@@ -1469,8 +1840,8 @@ const IMPL = {
       try {
         const res = await processOne(state.files[0]);
         const r = resultBox(statsHtml([["Print size", "35 × 45 mm"], ["Pixels", "413 × 531 (300 dpi)"], ["File size", fmtBytes(res.blob.size)]]));
-        const n = document.createElement("p"); n.className = "note"; n.textContent = "The photo is centre-cropped to the passport ratio, with the crop lifted slightly so heads are not cut. Check your face is fully inside before you print or upload it."; r.appendChild(n);
-        r.appendChild(dlButton(res.blob, res.name));
+        const n = document.createElement("p"); n.className = "note"; n.textContent = "This is exactly the crop that will download (the gold guide oval is only on the preview, not on your photo). Check your face is fully inside before you print or upload it."; r.appendChild(n);
+        r.appendChild(dlButton(res.blob, res.name)); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1479,7 +1850,14 @@ const IMPL = {
   /* ----- edit ----- */
   "image-editor": () => {
     const ed = { angle: 0, flipH: false, flipV: false };
+    function resetEdits() {
+      ed.angle = 0; ed.flipH = false; ed.flipV = false;
+      [["bright", "100"], ["contrast", "100"], ["sat", "100"]].forEach(([id, v]) => { const el = $("#" + id); if (el) { el.value = v; const lab = $("#" + id + "Val"); if (lab) lab.textContent = v + "%"; } });
+      const setV = (sel, v) => { const el = $(sel); if (el) el.value = v; };
+      setV("#filter", "none"); setV("#cropratio", "free"); setV("#text", ""); setV("#textsize", "6"); setV("#textcolor", "#ffffff"); setV("#textpos", "bottom-center");
+    }
     wireShell(async files => {
+      if (!state.isAppend) resetEdits(); /* a new photo starts clean — never inherits the last one's edits */
       if (isBulk()) { await previewFirst(files); drawPreview(); renderQueue(); return; }
       hideQueue();
       try { await loadPreview(files[0]); drawPreview(); } catch (e) { showError(e.message); }
@@ -1552,13 +1930,7 @@ const IMPL = {
     $("#flipH").addEventListener("click", () => { ed.flipH = !ed.flipH; drawPreview(); });
     $("#flipV").addEventListener("click", () => { ed.flipV = !ed.flipV; drawPreview(); });
     const resetEditsBtn = $("#resetEdits");
-    if (resetEditsBtn) resetEditsBtn.addEventListener("click", () => {
-      ed.angle = 0; ed.flipH = false; ed.flipV = false;
-      [["bright", "100"], ["contrast", "100"], ["sat", "100"]].forEach(([id, v]) => { const el = $("#" + id); if (el) { el.value = v; const lab = $("#" + id + "Val"); if (lab) lab.textContent = v + "%"; } });
-      const setV = (sel, v) => { const el = $(sel); if (el) el.value = v; };
-      setV("#filter", "none"); setV("#cropratio", "free"); setV("#text", ""); setV("#textsize", "6"); setV("#textcolor", "#ffffff"); setV("#textpos", "bottom-center");
-      drawPreview();
-    });
+    if (resetEditsBtn) resetEditsBtn.addEventListener("click", () => { resetEdits(); drawPreview(); });
     const processOne = file => withDecoded(file, async img => {
       const out = render(img, 0);
       const blob = await canvasBlob(out, "image/jpeg", 0.92);
@@ -1573,7 +1945,7 @@ const IMPL = {
         const out = render(state.img, 0);
         const blob = await canvasBlob(out, "image/jpeg", 0.92);
         const r = resultBox(statsHtml([["New size", out.width + " × " + out.height], ["File size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, outName(state.files[0], "edited", "jpg")));
+        r.appendChild(dlButton(blob, outName(state.files[0], "edited", "jpg"))); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1582,14 +1954,20 @@ const IMPL = {
   "crop-image": () => {
     let sel = null;
     wireShell(async files => {
+      centreConfirmed = false;
       try {
         const img = await loadPreview(files[0]);
         sel = makeRegionSelector(freshStage(), img);
       } catch (e) { showError(e.message); }
     });
+    let centreConfirmed = false;
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
       if (!state.img || !sel) return showError("Pick an image first.");
+      if (!sel.touched && !centreConfirmed) {
+        centreConfirmed = true;
+        return showError("You have not chosen an area yet — drag a box on the picture (or focus it and use arrow keys). Press the button again to crop the middle box as shown.");
+      }
       busy(btn, true);
       try {
         const r = sel.getRect();
@@ -1599,7 +1977,7 @@ const IMPL = {
         const type = f.type === "image/png" || f.type === "image/webp" ? f.type : "image/jpeg";
         const blob = await canvasBlob(c, type, 0.92);
         const box = resultBox(statsHtml([["Cropped size", r.w + " × " + r.h], ["File size", fmtBytes(blob.size)]]));
-        box.appendChild(dlButton(blob, outName(f, "cropped", mimeExt(type))));
+        box.appendChild(dlButton(blob, outName(f, "cropped", mimeExt(type)))); addNextSteps(box);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1608,6 +1986,7 @@ const IMPL = {
   "rotate-flip": () => {
     const st = { angle: 0, flipH: false, flipV: false };
     wireShell(async files => {
+      if (!state.isAppend) { st.angle = 0; st.flipH = false; st.flipV = false; }
       if (isBulk()) { await previewFirst(files); draw(); renderQueue(); return; }
       hideQueue();
       try { await loadPreview(files[0]); draw(); } catch (e) { showError(e.message); }
@@ -1648,7 +2027,7 @@ const IMPL = {
         const res = await processOne(state.files[0]);
         const c = render(state.img);
         const r = resultBox(statsHtml([["New size", c.width + " × " + c.height], ["File size", fmtBytes(res.blob.size)]]));
-        r.appendChild(dlButton(res.blob, res.name));
+        r.appendChild(dlButton(res.blob, res.name)); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1674,10 +2053,34 @@ const IMPL = {
       });
       return { blob, name: outName(file, "watermarked", "jpg"), note: "watermark added" };
     });
+    let pvRaf = 0;
+    function drawPreview() {
+      if (!state.img) return;
+      cancelAnimationFrame(pvRaf);
+      pvRaf = requestAnimationFrame(() => {
+        const img = state.img;
+        const sc = Math.min(1, 760 / img.naturalWidth);
+        const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc);
+        const c = makeCanvas(W, H), ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, W, H);
+        const txt = val("#wmtext").trim() || "Your watermark";
+        const fs = Math.max(10, W * num("#wmsize", 5) / 100);
+        ctx.font = "700 " + fs + "px Arial, sans-serif";
+        ctx.globalAlpha = num("#wmopacity", 55) / 100;
+        ctx.fillStyle = val("#wmcolor") || "#ffffff";
+        const tw = ctx.measureText(txt).width, m = fs * 0.6, pos = val("#wmpos");
+        const x = pos.includes("left") ? m : pos.includes("right") ? W - tw - m : (W - tw) / 2;
+        const y = pos.startsWith("top") ? m + fs : pos.startsWith("middle") ? H / 2 : H - m;
+        ctx.fillText(txt, x, y);
+        const pv = $("#previewImg");
+        if (pv) pv.src = c.toDataURL("image/jpeg", 0.85);
+      });
+    }
+    ["wmtext", "wmsize", "wmopacity", "wmcolor", "wmpos"].forEach(id => { const el = $("#" + id); if (el) { el.addEventListener("input", drawPreview); el.addEventListener("change", drawPreview); } });
     wireShell(async files => {
-      if (isBulk()) { await previewFirst(files); renderQueue(); return; }
+      if (isBulk()) { await previewFirst(files); drawPreview(); renderQueue(); return; }
       hideQueue();
-      try { await loadPreview(files[0]); } catch (e) { showError(e.message); }
+      try { await loadPreview(files[0]); drawPreview(); } catch (e) { showError(e.message); }
     });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
@@ -1692,7 +2095,7 @@ const IMPL = {
       try {
         const res = await processOne(state.files[0]);
         const r = resultBox(statsHtml([["File size", fmtBytes(res.blob.size)]]));
-        r.appendChild(dlButton(res.blob, res.name));
+        r.appendChild(dlButton(res.blob, res.name)); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1703,10 +2106,11 @@ const IMPL = {
   "blur-part": () => {
     let sel = null;
     const applied = [];
+    const undoStack = [];
     wireShell(async files => {
       try {
         const img = await loadPreview(files[0]);
-        applied.length = 0;
+        applied.length = 0; undoStack.length = 0;
         sel = makeRegionSelector(freshStage(), img);
         state.extra.baseCanvas = renderCanvas(img, img.naturalWidth, img.naturalHeight, {});
       } catch (e) { showError(e.message); }
@@ -1715,6 +2119,10 @@ const IMPL = {
       if (!sel || !state.img) return showError("Pick an image first.");
       const r = sel.getRect();
       const base = state.extra.baseCanvas, ctx = base.getContext("2d", { willReadFrequently: true });
+      const snap = makeCanvas(base.width, base.height);
+      snap.getContext("2d").drawImage(base, 0, 0);
+      undoStack.push(snap);
+      if (undoStack.length > 10) undoStack.shift();
       const mode = val("#mode"), strength = num("#strength", 18);
       if (mode === "pixelate") {
         const px = Math.max(6, strength);
@@ -1743,6 +2151,17 @@ const IMPL = {
       } catch (e) {}
       resultBox('<p class="saved">' + applied.length + " area" + (applied.length > 1 ? "s" : "") + ' hidden. Drag another box to hide more, or download.</p>');
     });
+    const undoBtn = $("#undoBtn");
+    if (undoBtn) undoBtn.addEventListener("click", async () => {
+      if (!undoStack.length) return showError("Nothing to undo yet.");
+      state.extra.baseCanvas = undoStack.pop();
+      applied.pop();
+      try {
+        const snap = await loadImage(state.extra.baseCanvas.toDataURL("image/png"));
+        sel = makeRegionSelector(freshStage(), snap);
+      } catch (e) {}
+      resultBox('<p class="saved">Undone. ' + applied.length + " area" + (applied.length === 1 ? "" : "s") + " hidden so far.</p>");
+    });
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
       if (!state.img) return showError("Pick an image first.");
@@ -1751,7 +2170,7 @@ const IMPL = {
       try {
         const blob = await canvasBlob(state.extra.baseCanvas, "image/jpeg", 0.92);
         const r = resultBox(statsHtml([["Areas hidden", String(applied.length)], ["File size", fmtBytes(blob.size)]]));
-        r.appendChild(dlButton(blob, outName(state.files[0], "hidden", "jpg")));
+        r.appendChild(dlButton(blob, outName(state.files[0], "hidden", "jpg"))); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1776,10 +2195,18 @@ const IMPL = {
       hideQueue();
       try { await loadPreview(files[0]); draw(); } catch (e) { showError(e.message); }
     });
+    let bgRaf = 0;
     function draw() {
       if (!state.img) return;
-      const pv = $("#previewImg");
-      if (pv) pv.src = render(state.img).toDataURL("image/png");
+      cancelAnimationFrame(bgRaf);
+      bgRaf = requestAnimationFrame(() => {
+        const full = render(state.img);
+        const sc = Math.min(1, 760 / full.width);
+        const pv = $("#previewImg");
+        if (!pv) return;
+        if (sc < 1) { const small = makeCanvas(full.width * sc, full.height * sc); small.getContext("2d").drawImage(full, 0, 0, small.width, small.height); pv.src = small.toDataURL("image/png"); }
+        else pv.src = full.toDataURL("image/png");
+      });
     }
     ["bgc", "border"].forEach(id => { const el = $("#" + id); if (el) el.addEventListener("input", draw); });
     $("#runBtn").addEventListener("click", async e => {
@@ -1791,7 +2218,7 @@ const IMPL = {
         const res = await processOne(state.files[0]);
         const c = render(state.img);
         const r = resultBox(statsHtml([["New size", c.width + " × " + c.height], ["File size", fmtBytes(res.blob.size)]]));
-        r.appendChild(dlButton(res.blob, res.name));
+        r.appendChild(dlButton(res.blob, res.name)); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1799,42 +2226,52 @@ const IMPL = {
 
   /* ----- privacy & utility ----- */
   "remove-metadata": () => {
-    const processOne = async file => {
+    async function cleanFile(file) {
       const buf = new Uint8Array(await file.arrayBuffer());
       let blob, note;
       if (buf[0] === 0xFF && buf[1] === 0xD8) {
-        const clean = stripJpegMetadata(buf);
-        const check = parseJpegExif(clean);
-        if (check.found) throw new Error("The hidden details could not be fully removed from this file.");
-        blob = new Blob([clean], { type: "image/jpeg" });
+        blob = new Blob([stripJpegMetadata(buf)], { type: "image/jpeg" });
+        note = "lossless — pixels untouched";
+      } else if (buf[0] === 0x89 && buf[1] === 0x50) {
+        blob = new Blob([stripPngMetadata(buf)], { type: "image/png" });
+        note = "lossless — pixels untouched";
+      } else if (isWebPBytes(buf)) {
+        blob = new Blob([stripWebpMetadata(buf)], { type: "image/webp" });
         note = "lossless — pixels untouched";
       } else {
-        blob = await withDecoded(file, img => {
-          const type = file.type === "image/webp" ? "image/webp" : "image/png";
-          return encodeImage(img, { type, q: 0.95 });
-        });
+        blob = await withDecoded(file, img => encodeImage(img, { type: "image/png" }));
         note = "fresh clean copy";
       }
+      const check = await readMetadata(new File([blob], file.name, { type: blob.type }));
+      if (hasHiddenMetadata(check)) throw new Error("The hidden details could not be fully removed from this file.");
+      return { blob, note };
+    }
+    const processOne = async file => {
+      const { blob, note } = await cleanFile(file);
       return { blob, name: outName(file, "clean", mimeExt(blob.type)), note };
     };
     wireShell(async files => {
       if (isBulk()) {
         await previewFirst(files);
         renderQueue();
-        resultBox('<p class="note">' + files.length + ' photos picked. Press the button to remove the hidden camera, date and GPS details from every one of them.</p>');
+        resultBox('<p class="note">' + files.length + ' photos picked. Press the button to remove the hidden camera, date, GPS and text details from every one of them.</p>');
         return;
       }
       hideQueue();
       try {
-        try { await loadPreview(files[0]); } catch (e) {}
+        let previewOk = true;
+        try { await loadPreview(files[0]); } catch (e) { previewOk = false; }
+        if (!previewOk) { const w = $("#workArea"); if (w) w.classList.remove("hidden"); }
         const meta = await readMetadata(files[0]);
         state.extra.meta = meta;
         const rows = metadataRows(meta, null);
         let html = '<table class="meta">' + rows.map(r => "<tr><td>" + escapeHtml(r[0]) + "</td><td>" + escapeHtml(String(r[1])) + "</td></tr>").join("") + "</table>";
+        if (!previewOk || meta.truncated) html += '<p class="warn">This file could not be shown as a picture — it may be damaged or cut short. Its hidden details can still be read and removed below.</p>';
         html += hasHiddenMetadata(meta)
           ? '<p class="warn">This photo carries hidden details (see above). Press the button to get a clean copy with them removed.</p>'
-          : '<p class="note">We found no camera, date or GPS details hidden in this file. You can still download a freshly made clean copy.</p>';
-        resultBox(html);
+          : '<p class="note">We found no camera, date, GPS or text details hidden in this file. You can still download a clean copy.</p>';
+        const r = resultBox(html);
+        addReportButtons(r, meta, rows);
       } catch (e) { showError("We could not read that file. Try a different photo."); }
     });
     $("#runBtn").addEventListener("click", async e => {
@@ -1844,22 +2281,12 @@ const IMPL = {
       if (isBulk()) return runBulk(btn, processOne, { verb: "Cleaning", zipName: "imagestow-clean-photos.zip" });
       busy(btn, true);
       try {
-        const buf = new Uint8Array(await f.arrayBuffer());
-        let blob, note;
-        if (buf[0] === 0xFF && buf[1] === 0xD8) {
-          const clean = stripJpegMetadata(buf);
-          const check = parseJpegExif(clean);
-          if (check.found) throw new Error("The hidden details could not be fully removed from this file. Try a different copy of the photo.");
-          blob = new Blob([clean], { type: "image/jpeg" });
-          note = "Done the lossless way: the photo pixels were not touched at all — only the hidden detail blocks were cut out of the file.";
-        } else {
-          const { img } = await fileToImage(f);
-          const type = f.type === "image/webp" ? "image/webp" : "image/png";
-          blob = await encodeImage(img, { type, q: 0.95 });
-          note = "Done by making a fresh copy of the picture — a new file carries none of the old hidden details.";
-        }
-        const r = resultBox(statsHtml([["Before", fmtBytes(f.size)], ["Clean copy", fmtBytes(blob.size)]]) + '<p class="saved">Hidden details removed.</p><p class="note">' + note + "</p>");
-        r.appendChild(dlButton(blob, outName(f, "clean", mimeExt(blob.type)), "Download clean copy"));
+        const { blob, note } = await cleanFile(f);
+        const detail = note.startsWith("lossless")
+          ? "Done the lossless way: the photo pixels were not touched at all — only the hidden detail blocks were cut out of the file."
+          : "Done by making a fresh copy of the picture — a new file carries none of the old hidden details.";
+        const r = resultBox(statsHtml([["Before", fmtBytes(f.size)], ["Clean copy", fmtBytes(blob.size)]]) + '<p class="saved">Hidden details removed.</p><p class="note">' + detail + "</p>");
+        r.appendChild(dlButton(blob, outName(f, "clean", mimeExt(blob.type)), "Download clean copy")); addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
@@ -1873,34 +2300,104 @@ const IMPL = {
         try { const got = await fileToImage(files[0]); dims = { w: got.img.naturalWidth, h: got.img.naturalHeight }; const pv = $("#previewImg"); if (pv) pv.src = got.url; state.img = got.img; state.url = got.url; } catch (e) {}
         const rows = metadataRows(meta, dims);
         let html = '<table class="meta">' + rows.map(r => "<tr><td>" + escapeHtml(r[0]) + "</td><td>" + escapeHtml(String(r[1])) + "</td></tr>").join("") + "</table>";
+        if (!dims || meta.truncated) html += '<p class="warn">This file could not be shown as a picture — it may be damaged or cut short. The details above are what could still be read from it.</p>';
         if (meta.exif && meta.exif.gpsLat != null) html += '<p class="warn">This photo reveals exactly where it was taken. Use Remove Photo Metadata before you share it.</p>';
-        else if (!hasHiddenMetadata(meta)) html += '<p class="note">No hidden camera, date or GPS details were found in this file — only the basic file facts above.</p>';
-        resultBox(html);
+        else if (!hasHiddenMetadata(meta)) html += '<p class="note">No hidden camera, date, GPS or text details were found in this file — only the basic file facts above.</p>';
+        const r = resultBox(html);
+        addReportButtons(r, meta, rows);
       } catch (e) { showError("We could not read that file. Try a different photo."); }
     });
   },
 
   "favicon-generator": () => {
     wireShell(async files => { try { await loadPreview(files[0]); } catch (e) { showError(e.message); } });
+    function renderIcon(img, sz) {
+      const mode = val("#favMode") || "pad-transparent";
+      const c = makeCanvas(sz, sz), ctx = c.getContext("2d");
+      if (mode === "crop") {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, sz, sz);
+      } else {
+        if (mode === "pad-colour") { ctx.fillStyle = val("#favBg") || "#ffffff"; ctx.fillRect(0, 0, sz, sz); }
+        const sc = Math.min(sz / img.naturalWidth, sz / img.naturalHeight);
+        const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+        ctx.drawImage(img, (sz - w) / 2, (sz - h) / 2, w, h);
+      }
+      return c;
+    }
+    /* A real .ico: PNG-compressed entries (16/32/48) in the ICO container. */
+    async function makeIco(img) {
+      const entries = [];
+      for (const sz of [16, 32, 48]) {
+        const blob = await canvasBlob(renderIcon(img, sz), "image/png");
+        entries.push({ sz, bytes: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      const headLen = 6 + entries.length * 16;
+      const total = headLen + entries.reduce((a, e) => a + e.bytes.length, 0);
+      const out = new Uint8Array(total);
+      const dv = new DataView(out.buffer);
+      dv.setUint16(0, 0, true); dv.setUint16(2, 1, true); dv.setUint16(4, entries.length, true);
+      let offset = headLen;
+      entries.forEach((e, i) => {
+        const o = 6 + i * 16;
+        out[o] = e.sz === 256 ? 0 : e.sz; out[o + 1] = out[o];
+        out[o + 2] = 0; out[o + 3] = 0;
+        dv.setUint16(o + 4, 1, true); dv.setUint16(o + 6, 32, true);
+        dv.setUint32(o + 8, e.bytes.length, true); dv.setUint32(o + 12, offset, true);
+        out.set(e.bytes, offset); offset += e.bytes.length;
+      });
+      return new Blob([out], { type: "image/x-icon" });
+    }
+    const SNIPPET = [
+      '<link rel="icon" href="/favicon.ico" sizes="any">',
+      '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">',
+      '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">',
+      '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+      '<link rel="manifest" href="/site.webmanifest">'
+    ].join("\n");
+    const MANIFEST = JSON.stringify({
+      name: "My Website", short_name: "My Website",
+      icons: [
+        { src: "/android-chrome-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/android-chrome-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      ],
+      theme_color: "#ffffff", background_color: "#ffffff", display: "standalone"
+    }, null, 2);
     $("#runBtn").addEventListener("click", async e => {
       const btn = e.currentTarget;
       if (!state.img) return showError("Pick an image or logo first.");
       busy(btn, true, "Making icons…");
       try {
-        const sizes = [16, 32, 48, 180, 192, 512];
         const img = state.img;
-        const s = Math.min(img.naturalWidth, img.naturalHeight);
-        const blobs = {};
-        for (const sz of sizes) {
-          const c = makeCanvas(sz, sz);
-          c.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, sz, sz);
-          blobs[sz] = await canvasBlob(c, "image/png");
-        }
-        state.extra.favicons = blobs;
+        const files = [
+          ["favicon-16.png", await canvasBlob(renderIcon(img, 16), "image/png"), "Download 16 × 16"],
+          ["favicon-32.png", await canvasBlob(renderIcon(img, 32), "image/png"), "Download 32 × 32"],
+          ["favicon-48.png", await canvasBlob(renderIcon(img, 48), "image/png"), "Download 48 × 48"],
+          ["apple-touch-icon.png", await canvasBlob(renderIcon(img, 180), "image/png"), "Download Apple 180 × 180"],
+          ["android-chrome-192.png", await canvasBlob(renderIcon(img, 192), "image/png"), "Download Android 192 × 192"],
+          ["android-chrome-512.png", await canvasBlob(renderIcon(img, 512), "image/png"), "Download Android 512 × 512"],
+          ["favicon.ico", await makeIco(img), "Download favicon.ico"],
+          ["site.webmanifest", new Blob([MANIFEST], { type: "application/manifest+json" }), "Download site.webmanifest"]
+        ];
         const r = resultBox('<p class="saved">Your icons are ready.</p><div class="dl-list" id="favList"></div>');
         const list = $("#favList", r);
-        if (s < 512) { const n = document.createElement("p"); n.className = "note"; n.textContent = "Your image is " + img.naturalWidth + " × " + img.naturalHeight + " px, so the bigger icons are enlarged copies and may look soft. For crisp icons, start from an image at least 512 × 512 px."; r.appendChild(n); }
-        sizes.forEach(sz => { list.appendChild(dlButton(blobs[sz], "imagestow-favicon-" + sz + ".png", "Download " + sz + " × " + sz, "btn secondary")); });
+        if (Math.min(img.naturalWidth, img.naturalHeight) < 512) { const n = document.createElement("p"); n.className = "note"; n.textContent = "Your image is " + img.naturalWidth + " × " + img.naturalHeight + " px, so the bigger icons are enlarged copies and may look soft. For crisp icons, start from an image at least 512 × 512 px."; r.appendChild(n); }
+        if (img.naturalWidth !== img.naturalHeight) { const n = document.createElement("p"); n.className = "note"; n.textContent = (val("#favMode") === "crop" ? "Your image is not square, so the middle square was cropped out, as chosen above." : "Your image is not square, so it was padded to square — nothing was cut off. Change the fit above if you would rather crop."); r.appendChild(n); }
+        files.forEach(([name, blob, label]) => { list.appendChild(dlButton(blob, name, label, "btn secondary")); });
+        const snipHead = document.createElement("p");
+        snipHead.className = "note";
+        snipHead.textContent = "Put the files in your website's root folder, then paste this into your page <head>:";
+        r.appendChild(snipHead);
+        const pre = document.createElement("pre");
+        pre.className = "snippet"; pre.textContent = SNIPPET;
+        r.appendChild(pre);
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "btn secondary"; copyBtn.textContent = "Copy the HTML snippet";
+        copyBtn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(SNIPPET); copyBtn.textContent = "Copied — paste it in your <head>"; }
+          catch (err) { copyBtn.textContent = "Select the snippet above and copy it by hand"; }
+        });
+        r.appendChild(copyBtn);
         const zipBtn = document.createElement("button");
         zipBtn.className = "btn"; zipBtn.textContent = "Download all as ZIP";
         zipBtn.addEventListener("click", async () => {
@@ -1909,46 +2406,124 @@ const IMPL = {
             await loadScriptOnce(CDN.zip);
             if (!window.JSZip) throw new Error("no zip");
             const zip = new window.JSZip();
-            sizes.forEach(sz => zip.file("favicon-" + sz + ".png", blobs[sz]));
+            files.forEach(([name, blob]) => zip.file(name, blob));
+            zip.file("snippet.html", SNIPPET + "\n");
             const zb = await zip.generateAsync({ type: "blob" });
             downloadBlob(zb, "imagestow-favicons.zip");
           } catch (err) { showError("The ZIP could not be made — download the sizes one by one instead."); }
           busy(zipBtn, false);
         });
         r.appendChild(zipBtn);
+        addNextSteps(r);
       } catch (err) { showError(err.message); }
       busy(btn, false);
     });
   },
 
   "colour-picker": () => {
-    let stage = null;
+    let stage = null, baseImg = null, point = null, raf = 0;
     wireShell(async files => {
       try {
         const img = await loadPreview(files[0]);
+        baseImg = img; point = null;
         stage = $("#stage");
         const sc = Math.min(760 / img.naturalWidth, 520 / img.naturalHeight, 1);
         stage.width = Math.round(img.naturalWidth * sc); stage.height = Math.round(img.naturalHeight * sc);
-        stage.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0, stage.width, stage.height);
-        resultBox('<p class="note">Now click anywhere on your image to pick a colour.</p>');
+        stage.setAttribute("tabindex", "0");
+        stage.setAttribute("role", "img");
+        stage.setAttribute("aria-label", "Your image — click or drag to pick a colour, or focus here and use arrow keys, then Enter");
+        drawStage();
+        const rs = $("#result"); if (rs) rs.setAttribute("aria-live", "off");
+        resultBox('<p class="note">Now click or drag anywhere on your image to pick a colour. Keyboard: focus the image, move with arrow keys, press Enter.</p>');
       } catch (e) { showError(e.message); }
     });
-    document.addEventListener("click", e => {
-      if (!stage || e.target !== stage || !state.img) return;
-      const r = stage.getBoundingClientRect();
-      const x = Math.floor((e.clientX - r.left) * (stage.width / r.width));
-      const y = Math.floor((e.clientY - r.top) * (stage.height / r.height));
-      const d = stage.getContext("2d", { willReadFrequently: true }).getImageData(x, y, 1, 1).data;
+    function drawStage() {
+      if (!stage || !baseImg) return;
+      const ctx = stage.getContext("2d", { willReadFrequently: true });
+      ctx.clearRect(0, 0, stage.width, stage.height);
+      ctx.drawImage(baseImg, 0, 0, stage.width, stage.height);
+      if (point) {
+        ctx.strokeStyle = "#c5a059"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(point.x, point.y, 9, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(point.x, point.y, 11, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    function pickAt(x, y) {
+      if (!stage || !state.img) return;
+      x = Math.min(stage.width - 1, Math.max(0, Math.floor(x)));
+      y = Math.min(stage.height - 1, Math.max(0, Math.floor(y)));
+      /* Read the pixel from a clean copy (no crosshair drawn over it). */
+      const clean = makeCanvas(stage.width, stage.height);
+      const cctx = clean.getContext("2d", { willReadFrequently: true });
+      cctx.drawImage(baseImg, 0, 0, stage.width, stage.height);
+      const d = cctx.getImageData(x, y, 1, 1).data;
+      point = { x, y };
+      drawStage();
       const hex = "#" + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
-      const rgb = "rgb(" + d[0] + ", " + d[1] + ", " + d[2] + ")";
-      const box = resultBox('<p style="font-size:18px"><span class="swatch" style="background:' + hex + '"></span><b>' + hex + "</b> &nbsp; " + rgb + '</p><p class="note">Picked at ' + Math.round(x * state.img.naturalWidth / stage.width) + ", " + Math.round(y * state.img.naturalHeight / stage.height) + " in the full-size image.</p>");
-      const cp = document.createElement("button");
-      cp.className = "btn small"; cp.textContent = "Copy HEX";
-      cp.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(hex); cp.textContent = "Copied " + hex; }
-        catch (err) { cp.textContent = hex + " — copy it by hand"; }
+      const alpha = d[3];
+      const rgb = alpha < 255 ? "rgba(" + d[0] + ", " + d[1] + ", " + d[2] + ", " + (alpha / 255).toFixed(2) + ")" : "rgb(" + d[0] + ", " + d[1] + ", " + d[2] + ")";
+      const alphaNote = alpha === 0 ? " — fully transparent here, so there is no colour at this pixel" : alpha < 255 ? " — partly transparent (alpha " + Math.round(alpha / 255 * 100) + "%)" : "";
+      const box = resultBox("");
+      const line = document.createElement("p");
+      line.className = "pickline";
+      const sw = document.createElement("span");
+      sw.className = "swatch";
+      sw.style.background = alpha < 255 ? "repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0/10px 10px" : hex; /* CSSOM — CSP-safe */
+      if (alpha > 0 && alpha < 255) sw.style.boxShadow = "inset 0 0 0 999px " + rgb;
+      const bold = document.createElement("b"); bold.textContent = alpha === 0 ? "Transparent" : hex;
+      line.append(sw, bold, document.createTextNode("  " + rgb + alphaNote));
+      box.appendChild(line);
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Picked at " + Math.round(x * state.img.naturalWidth / stage.width) + ", " + Math.round(y * state.img.naturalHeight / stage.height) + " in the full-size image. Drag to keep picking.";
+      box.appendChild(note);
+      /* 9×9 magnifier so a finger does not cover the pixel being picked. */
+      const mag = document.createElement("canvas");
+      mag.width = 90; mag.height = 90; mag.className = "magnifier";
+      mag.setAttribute("aria-hidden", "true");
+      const mctx = mag.getContext("2d");
+      mctx.imageSmoothingEnabled = false;
+      mctx.drawImage(clean, Math.max(0, x - 4), Math.max(0, y - 4), 9, 9, 0, 0, 90, 90);
+      mctx.strokeStyle = "#c5a059"; mctx.lineWidth = 2; mctx.strokeRect(40, 40, 10, 10);
+      box.appendChild(mag);
+      const row = document.createElement("div"); row.className = "btn-row";
+      [["Copy HEX", hex], ["Copy RGB", rgb]].forEach(([label, value]) => {
+        const cp = document.createElement("button");
+        cp.className = "btn small"; cp.textContent = label;
+        cp.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(value); cp.textContent = "Copied " + value; }
+          catch (err) { cp.textContent = value + " — copy it by hand"; }
+        });
+        row.appendChild(cp);
       });
-      box.appendChild(cp);
+      box.appendChild(row);
+    }
+    function stagePos(e) {
+      const r = stage.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (stage.width / r.width), y: (e.clientY - r.top) * (stage.height / r.height) };
+    }
+    document.addEventListener("pointerdown", e => {
+      if (!stage || e.target !== stage || !state.img) return;
+      stage.setPointerCapture && e.pointerId != null && stage.setPointerCapture(e.pointerId);
+      const pos = stagePos(e); pickAt(pos.x, pos.y);
+    });
+    document.addEventListener("pointermove", e => {
+      if (!stage || e.target !== stage || !state.img) return;
+      if (e.pointerType === "touch" && !e.buttons) return; /* touch: only while dragging */
+      const pos = stagePos(e);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => pickAt(pos.x, pos.y));
+    });
+    document.addEventListener("keydown", e => {
+      if (!stage || document.activeElement !== stage || !state.img) return;
+      const step = e.shiftKey ? 10 : 1;
+      const cur = point || { x: Math.floor(stage.width / 2), y: Math.floor(stage.height / 2) };
+      if (e.key === "ArrowLeft") { e.preventDefault(); pickAt(cur.x - step, cur.y); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); pickAt(cur.x + step, cur.y); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); pickAt(cur.x, cur.y - step); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); pickAt(cur.x, cur.y + step); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickAt(cur.x, cur.y); }
     });
   }
 };
@@ -1961,12 +2536,48 @@ function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
   const box = $("#searchResults");
   const cards = $$(".card[data-slug]");
   function norm(s) { return (s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); }
-  function matches(tool, q) {
-    const hay = norm(tool.name + " " + tool.slug.replace(/-/g, " ") + " " + (tool.keys || ""));
-    if (hay.includes(q)) return true;
-    return q.split(" ").every(w => !w || hay.includes(w));
+  /* Plain words people actually type → the tool words they mean. */
+  const SYN = {
+    smaller: "compress resize shrink", shrink: "compress resize", reduce: "compress resize",
+    sticker: "webp png whatsapp social", square: "crop social passport", face: "blur passport",
+    hide: "blur remove metadata", location: "metadata gps", where: "metadata gps",
+    iphone: "heic", apple: "heic", sideways: "rotate", upside: "rotate", mirror: "rotate flip",
+    logo: "favicon svg transparent", icon: "favicon", website: "favicon webp",
+    form: "compress target kb", portal: "compress target kb", upload: "compress target",
+    dp: "social whatsapp profile", profile: "social passport", story: "social instagram",
+    thumbnail: "social youtube", cover: "social facebook", print: "passport pdf",
+    document: "pdf", scan: "pdf", many: "bulk", batch: "bulk", all: "bulk",
+    transparent: "png background webp", colour: "color picker", color: "colour picker",
+    words: "watermark text editor", name: "watermark", protect: "watermark metadata",
+    blurry: "blur", censor: "blur", plate: "blur", number: "blur"
+  };
+  const STOP = new Set(["make", "my", "a", "an", "the", "to", "for", "i", "want", "need", "please", "photo", "picture", "image", "pic", "into", "of", "on", "in", "how", "do", "can", "get"]);
+  function editDist1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; }
+      else {
+        if (++edits > 1) return false;
+        if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+      }
+    }
+    return edits + (a.length - i) + (b.length - j) <= 1;
   }
-  input.addEventListener("input", () => {
+  function hayOf(tool) { return norm(tool.name + " " + tool.slug.replace(/-/g, " ") + " " + (tool.keys || "")); }
+  function matches(tool, q) {
+    const hay = hayOf(tool);
+    const words = q.split(" ").filter(w => w && !STOP.has(w));
+    if (!words.length) return true;
+    return words.every(w => {
+      if (hay.includes(w)) return true;
+      if (SYN[w] && SYN[w].split(" ").some(x => hay.includes(x))) return true;
+      if (w.length >= 5 && hay.split(" ").some(h => h.length >= 5 && editDist1(w, h))) return true;
+      return false;
+    });
+  }
+  let selIdx = -1, currentHits = [];
+  function render() {
     const q = norm(input.value);
     let shown = 0;
     cards.forEach(c => {
@@ -1975,20 +2586,43 @@ function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
       c.classList.toggle("hide", !ok);
       if (ok) shown++;
     });
+    if (q && shown === 0) { /* never leave an empty page — keep every card visible */
+      cards.forEach(c => c.classList.remove("hide"));
+    }
     $$(".cat").forEach(cat => {
       const any = $$(".card:not(.hide)", cat).length > 0;
       cat.classList.toggle("hidden", !any);
     });
     if (box) {
-      if (!q) { box.classList.add("hidden"); box.innerHTML = ""; return; }
-      const hits = window.ISTOOLS.filter(t => matches(t, q)).slice(0, 6);
+      if (!q) { box.classList.add("hidden"); box.innerHTML = ""; currentHits = []; selIdx = -1; return; }
+      currentHits = window.ISTOOLS.filter(t => matches(t, q)).slice(0, 6);
       const appScript = document.querySelector('script[src*="app.js"]');
       const base = appScript ? (appScript.getAttribute("src") || "").replace(/app\.js(?:\?.*)?$/, "") : "";
-      box.innerHTML = hits.length ? hits.map(t => '<a href="' + base + t.slug + '/">' + t.name + "</a>").join("") : '<div class="none">No tool matches that yet. Try “compress”, “resize” or “convert”.</div>';
+      box.innerHTML = currentHits.length ? currentHits.map((t, i) => '<a href="' + base + t.slug + '/"' + (i === selIdx ? ' class="sel"' : "") + ">" + t.name + "</a>").join("") : '<div class="none">No tool matches that yet. Try “compress”, “resize” or “convert” — all tools are still listed below.</div>';
       box.classList.remove("hidden");
     }
+  }
+  input.addEventListener("input", () => { selIdx = -1; render(); });
+  input.addEventListener("keydown", e => {
+    if (!currentHits.length) return;
+    const appScript = document.querySelector('script[src*="app.js"]');
+    const base = appScript ? (appScript.getAttribute("src") || "").replace(/app\.js(?:\?.*)?$/, "") : "";
+    if (e.key === "ArrowDown") { e.preventDefault(); selIdx = Math.min(currentHits.length - 1, selIdx + 1); render(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); selIdx = Math.max(-1, selIdx - 1); render(); }
+    else if (e.key === "Enter") { e.preventDefault(); location.href = base + currentHits[Math.max(0, selIdx)].slug + "/"; }
+    else if (e.key === "Escape") { box.classList.add("hidden"); }
   });
   document.addEventListener("click", e => { if (box && !e.target.closest(".search-wrap")) box.classList.add("hidden"); });
+})();
+
+/* ---------- PWA: installable + offline shell (network-first, see sw.js) ---------- */
+(function () {
+  if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  const script = document.querySelector('script[src*="app.js"]');
+  const base = script ? (script.getAttribute("src") || "").replace(/app\.js(?:\?.*)?$/, "") : "";
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(base + "sw.js").catch(() => {});
+  });
 })();
 
 /* ---------- init ---------- */
@@ -1999,7 +2633,7 @@ if (SLUG && IMPL[SLUG]) {
 /* Test/QA surface — the same real functions the tools use. */
 window.IS = {
   version: "1.0.0",
-  parseJpegExif, stripJpegMetadata, readMetadata, metadataRows, hasHiddenMetadata,
+  parseJpegExif, stripJpegMetadata, stripPngMetadata, stripWebpMetadata, readMetadata, metadataRows, hasHiddenMetadata, cleanDlName, baseOf,
   loadImage, fileToImage, encodeImage, encodeAtScale, compressToTarget, canvasBlob, makeCanvas, fmtBytes,
   traceImage, localLib, sniffFormat, isHeicFile
 };

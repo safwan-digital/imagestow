@@ -373,7 +373,7 @@ function resultBox(html) {
    download carries a small name field the user can change first. An emptied
    field falls back to the suggested name; a name typed without an ending
    gets the real ending put back, so the file still opens. */
-function cleanDlName(v, orig) {
+function cleanDlName(v, orig) { const ext=(orig.match(/\.[^.]+$/)||[""])[0]; v=String(v||"").replace(/\.[^.]+$/,"")+ext;
   let n = String(v || "").trim().replace(/[\\/:*?"<>|]/g, "-");
   if (!n) return orig;
   if (!/\.[a-z0-9]{2,5}$/i.test(n)) {
@@ -428,9 +428,10 @@ function wireShell(onFiles) {
     $("#workArea").classList.remove("hidden");
     syncFileBar(trimmed);
     $("#result").classList.add("hidden"); $("#result").innerHTML = "";
-    onFiles && onFiles(list);
+    onFiles && onFiles(list); setTimeout(()=>{const wa=$("#workArea");if(wa)wa.scrollIntoView({behavior:"smooth",block:"start"})},80);
   };
   state.pick = pick;
+  document.addEventListener("input",e=>{const rs=$("#result");if(rs&&!rs.classList.contains("hidden")&&e.target.closest&&e.target.closest(".controls,#workArea")&&!e.target.closest("#result")){rs.classList.add("hidden");rs.innerHTML="";showError("Settings changed — press the button again for a fresh result.");setTimeout(()=>{const er=$("#errorBox");if(er)er.classList.add("hidden")},4000)}});
   /* Bring an image in from anywhere: paste it (copied from any website or
      app — the clipboard carries the real picture), or drop a link dragged
      from another tab and let this page fetch that one image itself. A site
@@ -1344,7 +1345,8 @@ const IMPL = {
 
   "resize-image": () => {
     const processOne = file => withDecoded(file, async img => {
-      const w = Math.max(1, num("#w", img.naturalWidth)), h = Math.max(1, num("#h", img.naturalHeight));
+      let w = Math.max(1, num("#w", img.naturalWidth)), h = Math.max(1, num("#h", img.naturalHeight));
+      if (isBulk()) { const sc = Math.min(w / img.naturalWidth, h / img.naturalHeight); w = Math.max(1, Math.round(img.naturalWidth * sc)); h = Math.max(1, Math.round(img.naturalHeight * sc)); }
       const type = file.type === "image/png" || file.type === "image/webp" ? file.type : "image/jpeg";
       const blob = await encodeImage(img, { w, h, type, q: 0.92 });
       return { blob, name: outName(file, w + "x" + h, mimeExt(type)), note: w + " × " + h };
@@ -1386,7 +1388,7 @@ const IMPL = {
       if (!state.img) return showError("Pick an image first.");
       busy(btn, true);
       try {
-        const w = Math.max(1, num("#w", state.img.naturalWidth)), h = Math.max(1, num("#h", state.img.naturalHeight));
+        const w = Math.min(8000, Math.max(1, num("#w", state.img.naturalWidth))), h = Math.min(8000, Math.max(1, num("#h", state.img.naturalHeight))); if(w>=8000||h>=8000)showError("Size capped at 8000px — bigger sizes freeze most phones.");
         const f = state.files[0];
         const type = f.type === "image/png" || f.type === "image/webp" ? f.type : "image/jpeg";
         const blob = await encodeImage(state.img, { w, h, type, q: 0.92 });

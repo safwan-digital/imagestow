@@ -266,3 +266,7 @@ footer{margin-left:auto;margin-right:auto}
 /* Metadata table readability 2026-12-24 */
 table.meta td{overflow-wrap:anywhere}
 table.meta td:first-child{width:38%}
+
+/* journey fix 2026-12-24 */
+.preview img,.preview canvas{max-height:min(52vh,520px);width:auto;max-width:100%;object-fit:contain}
+#result{scroll-margin-top:90px}

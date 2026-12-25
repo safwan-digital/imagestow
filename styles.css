@@ -40,7 +40,7 @@ header.site nav a:hover{color:var(--ink)}
 .card:hover{transform:translateY(-5px)}
 .card .ic{font-size:26px;display:block;margin-bottom:10px}
 .card h3{margin:0 0 6px;font-size:var(--fs-4)}
-.card p{margin:0;color:var(--muted);font-size:var(--fs-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card p{margin:0;color:var(--muted);font-size:var(--fs-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card.hide{display:none}
 .tool-head{max-width:760px;margin:0 auto;text-align:center;padding:44px 20px 6px}
 .tool-head h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.02em;margin:0 0 12px}
@@ -59,7 +59,7 @@ header.site nav a:hover{color:var(--ink)}
 .drop input{display:none}
 .hidden{display:none!important}
 .filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;font-size:var(--fs-3)}
-.filebar .fname{font-weight:700;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.filebar .fname{font-weight:700;word-break:break-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .filebar .fmeta{color:var(--muted)}
 .preview{display:grid;place-items:center;background:repeating-conic-gradient(rgba(120,110,90,.13) 0 25%,transparent 0 50%) 0 0/22px 22px;border:1px solid var(--stroke);border-radius:var(--r-md);padding:12px;margin-bottom:16px;min-height:120px}
 .preview img,.preview canvas{max-width:100%;height:auto;border-radius:6px}
@@ -166,7 +166,7 @@ footer.site a:hover{color:var(--ink)}
 .card .ic{flex:0 0 auto;width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(var(--acc-rgb),.16);margin:0}
 .card .ctext{min-width:0}
 .card h3{margin:0 0 3px;font-size:16px;overflow-wrap:anywhere}
-.card p{margin:0;font-size:13px;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card p{margin:0;font-size:13px;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card.hide{display:none}
 .howbox{border:1px solid var(--card-stroke,var(--stroke));background:var(--card-solid,var(--glass));border-radius:18px;padding:6px 18px;margin:26px 0}
 .howbox>summary{cursor:pointer;font-weight:800;padding:14px 0;min-height:44px;list-style:none}
@@ -446,3 +446,10 @@ footer.site .footall>summary{color:#CBD6EA;text-align:left;min-height:44px}
 .result .privacy-note{display:flex;align-items:center;gap:7px;margin:14px 0 0;font-size:13px;color:var(--muted)}
 .rrow{width:100%;box-sizing:border-box}
 @media(max-width:640px){.result:not(.hidden):has(.dlwrap,.stats){padding:18px 16px;border-radius:18px}.result-head{font-size:18px}.dlwrap{flex-wrap:wrap}.dlwrap .dlname{flex:1 1 calc(100% - 84px)}.dlwrap .btn{flex:1 1 100%;width:100%}.result .nextsteps .btn{flex:1 1 calc(50% - 4px);justify-content:center;text-align:center}}
+
+/* Popular/all card text wrap fix 2026-12-25 (440px phone cut) */
+@media(max-width:899px){.grid,.popgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{min-width:0;overflow:hidden}
+.cardtxt{min-width:0;flex:1}
+.card h3{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
+.card p{white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.35}

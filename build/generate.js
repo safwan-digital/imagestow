@@ -68,7 +68,7 @@ ${ogUrl}
 <link rel="icon" type="image/png" sizes="32x32" href="${P}favicon-32.png">
 <link rel="apple-touch-icon" href="${P}apple-touch-icon.png">
 <link rel="manifest" href="${P}manifest.json">
-<link rel="stylesheet" href="${P}styles.css?v=172">
+<link rel="stylesheet" href="${P}styles.css?v=173">
 <script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.

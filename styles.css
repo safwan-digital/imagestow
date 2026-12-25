@@ -426,3 +426,23 @@ footer.site .footall>summary{color:#CBD6EA;text-align:left;min-height:44px}
  .card p{display:block}
  header.site nav a:not(.cta){display:none}
 }
+
+/* Result/download card redesign 2026-12-25 (mirror PDFStow B style):
+   full-width balanced card, success head, big download, chips, privacy. */
+.result{max-width:none;width:100%;box-sizing:border-box}
+.result:not(.hidden):has(.dlwrap,.stats){margin-top:18px;padding:22px 24px;border-radius:20px;background:linear-gradient(180deg,rgba(44,115,72,.07),rgba(44,115,72,.03));border:1px solid rgba(44,115,72,.28);box-shadow:0 10px 30px rgba(26,54,93,.07)}
+[data-theme=dark] .result:not(.hidden):has(.dlwrap,.stats){background:linear-gradient(180deg,rgba(87,184,126,.10),rgba(87,184,126,.04));border-color:rgba(87,184,126,.32)}
+.result-head{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800;letter-spacing:-.01em;margin:0 0 14px;color:var(--ink)}
+.result-head .ok-badge{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(44,115,72,.14);color:var(--ok,#2c7348);display:grid;place-items:center;font-size:18px;font-weight:900}
+.result .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 16px}
+.result .stats>div{background:var(--card-solid);border:1px solid rgba(var(--acc-rgb),.28);border-radius:14px;padding:12px 16px;min-width:0}
+.result .stats b{font-size:19px;overflow-wrap:anywhere}
+.dlwrap{display:flex;width:100%;gap:12px;align-items:center;margin:0 0 10px}
+.dlwrap .result-thumb{width:72px;height:72px;border-radius:14px}
+.dlwrap .dlname{flex:1 1 220px;min-height:56px;border-radius:14px;padding:12px 16px;font-weight:650;overflow-wrap:anywhere}
+.dlwrap .btn{flex:0 1 260px;min-height:60px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;font-weight:750;line-height:1.35;padding:14px 20px;overflow-wrap:anywhere}
+.result .nextsteps{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(var(--acc-rgb),.28)}
+.result .nextsteps .btn{min-height:44px;padding:9px 18px;border-radius:999px;background:var(--card-solid);border:1px solid rgba(var(--acc-rgb),.35);font-weight:650}
+.result .privacy-note{display:flex;align-items:center;gap:7px;margin:14px 0 0;font-size:13px;color:var(--muted)}
+.rrow{width:100%;box-sizing:border-box}
+@media(max-width:640px){.result:not(.hidden):has(.dlwrap,.stats){padding:18px 16px;border-radius:18px}.result-head{font-size:18px}.dlwrap{flex-wrap:wrap}.dlwrap .dlname{flex:1 1 calc(100% - 84px)}.dlwrap .btn{flex:1 1 100%;width:100%}.result .nextsteps .btn{flex:1 1 calc(50% - 4px);justify-content:center;text-align:center}}

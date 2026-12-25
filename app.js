@@ -560,6 +560,11 @@ function dlButton(blob, name, label, btnClass) {
 /* After a result: an obvious next step instead of scrolling back up. */
 function addNextSteps(r) {
   if (!r || r.querySelector(".nextsteps")) return;
+  if (!r.querySelector(".result-head")) {
+    const head = document.createElement("div"); head.className = "result-head";
+    head.innerHTML = '<span class="ok-badge" aria-hidden="true">✓</span> Done — your image is ready!';
+    r.insertBefore(head, r.firstChild);
+  }
   const row = document.createElement("div");
   row.className = "btn-row nextsteps";
   const again = document.createElement("button");
@@ -575,6 +580,11 @@ function addNextSteps(r) {
   all.className = "btn secondary"; all.href = base + "#tools"; all.textContent = "All tools";
   row.append(again, all);
   r.appendChild(row);
+  if (!r.querySelector(".privacy-note")) {
+    const pv = document.createElement("p"); pv.className = "privacy-note";
+    pv.textContent = "Processed 100% locally — your file never left this device.";
+    r.appendChild(pv);
+  }
 }
 function statsHtml(items) {
   return '<div class="stats">' + items.map(it => "<div><b>" + it[1] + "</b><span>" + it[0] + "</span></div>").join("") + "</div>";

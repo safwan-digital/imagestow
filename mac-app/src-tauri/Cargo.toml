@@ -1,0 +1,15 @@
+[package]
+name = "imagestow"
+version = "1.0.0"
+description = "Free image tools. No uploads, no sign-up. Files never leave your device."
+edition = "2021"
+
+[lib]
+name = "imagestow_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

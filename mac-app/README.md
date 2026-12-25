@@ -11,3 +11,5 @@ Install: open the .dmg, drag ImageStow to Applications. First open macOS blocks 
 ("Apple could not verify") — System Settings -> Privacy & Security -> Open Anyway.
 Once only. Clean no-warning install needs Apple Developer ($99/year) notarization,
 only if Mac demand proves it.
+
+Status: run 1 cancelled while queued 2026-12-25; retriggered for DMG test artifact (no public release yet).

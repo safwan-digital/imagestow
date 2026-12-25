@@ -453,3 +453,24 @@ footer.site .footall>summary{color:#CBD6EA;text-align:left;min-height:44px}
 .cardtxt{min-width:0;flex:1}
 .card h3{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
 .card p{white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.35}
+
+/* Footer C navy bar mobile (Safwan approved 2026-12-25): compact mobile, desktop company footer unchanged, no copyright text */
+.footmobile{display:none}
+@media(max-width:700px){
+footer,footer.site{padding:34px 22px 30px;margin-top:44px}
+footer .fgrid,footer p.footcredit{display:none}
+.footmobile{display:block;text-align:left}
+.footmobile .footbrand{display:flex;flex-direction:row;align-items:center;gap:12px;justify-content:flex-start}
+.footmobile .footbrand img{height:44px;width:auto}
+.footmobile .footbrand b{font-size:26px;color:#fff}
+.footmobile .foottrust{margin:14px 0 0;max-width:none;font-size:15px;line-height:1.55;color:#AFC0DB}
+.footmobile .footmlinks{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:2px 22px;margin:18px 0 2px}
+.footmobile .footmlinks a{color:#fff;font-weight:650;font-size:15.5px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
+.footmlabel{margin:20px 0 10px;font-size:11.5px;font-weight:800;letter-spacing:.16em;color:#8FA3C4}
+.footmobile .footsocial{display:flex;justify-content:flex-start;margin:0;gap:10px}
+.footmobile .footsocial a{flex:0 1 52px;width:52px;height:auto;aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(197,160,89,.4);display:grid;place-items:center;color:#fff}
+.footmobile .footstores{display:flex;justify-content:flex-start;margin:0;gap:10px;flex-wrap:nowrap}
+.footmobile .footstore{flex:1 1 0;max-width:64px;width:auto;color:#CBD6EA;text-decoration:none}
+.footmobile .footstore-ic{width:min(52px,100%);height:auto;aspect-ratio:1;border-radius:14px;margin:0 auto;background:rgba(255,255,255,.05);border:1px solid rgba(197,160,89,.4);display:flex;align-items:center;justify-content:center}
+.footmobile .footstore small{display:block;margin-top:6px;font-size:10.5px;color:#CBD6EA;text-align:center}
+}

@@ -2650,7 +2650,8 @@ function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
     let shown = 0;
     cards.forEach(c => {
       const t = window.ISTOOLS.find(x => x.slug === c.dataset.slug);
-      const ok = !q || (t && matches(t, q));
+      const catOk = q || !window.__easyCat || window.__easyCat === "all" || c.dataset.cat === window.__easyCat;
+      const ok = catOk && (!q || (t && matches(t, q)));
       c.classList.toggle("hide", !ok);
       if (ok) shown++;
     });
@@ -2682,6 +2683,14 @@ function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
   });
   document.addEventListener("click", e => { if (box && !e.target.closest(".search-wrap")) box.classList.add("hidden"); });
 })();
+
+/* B-Easy category tabs + search button */
+(function(){const tabs=document.querySelectorAll(".tabbtn");if(!tabs.length)return;window.__easyCat="all";
+ tabs.forEach(b=>b.addEventListener("click",()=>{window.__easyCat=b.dataset.cat;tabs.forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b?"true":"false")});
+  document.querySelectorAll("#all-tools .card").forEach(c=>c.classList.toggle("hide",window.__easyCat!=="all"&&c.dataset.cat!==window.__easyCat));
+  const pop=document.getElementById("popular");if(pop)pop.classList.remove("hidden");}));
+ const sb=document.getElementById("searchBtn"),si=document.getElementById("toolSearch");
+ if(sb&&si)sb.addEventListener("click",()=>{si.focus();si.dispatchEvent(new Event("input",{bubbles:true}))});})();
 
 /* ---------- PWA: installable + offline shell (network-first, see sw.js) ---------- */
 (function () {

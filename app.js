@@ -1415,12 +1415,24 @@ const IMPL = {
   "svg-to-png": () => {
     let svgText = "", ratio = 1, vbW = 0, vbH = 0;
     function parseSvgSize(text) {
-      const m = /viewBox\s*=\s*"([\d.\s-]+)"/.exec(text);
-      const wm = /width\s*=\s*"(\d+(?:\.\d+)?)"/.exec(text), hm = /height\s*=\s*"(\d+(?:\.\d+)?)"/.exec(text);
+      /* Only the ROOT <svg> tag says how big the picture is. Searching the
+         whole file picks up the first shape's width/height instead, which
+         sized the PNG to that shape and cut everything else off (blank
+         "success" for offset shapes — Meera, 2026-12-25). */
+      const root = /<svg\b(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(text);
+      const tag = root ? root[0] : "";
+      const attr = name => {
+        const m = new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", "i").exec(tag);
+        return m ? (m[1] !== undefined ? m[1] : m[2]) : null;
+      };
       let w = 0, h = 0;
-      if (m) { const p = m[1].trim().split(/\s+/).map(Number); w = p[2]; h = p[3]; }
-      else if (wm && hm) { w = Number(wm[1]); h = Number(hm[1]); }
-      if (!w || !h) throw new Error("This SVG file does not say how big it is, so we cannot size the PNG. Open it in an SVG editor, set its size (the viewBox setting), save it and try again.");
+      const vb = attr("viewBox");
+      if (vb) { const p = vb.trim().split(/[\s,]+/).map(Number); if (p.length === 4) { w = p[2]; h = p[3]; } }
+      if (!w || !h) {
+        const dim = v => { const m = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i.exec(v || ""); return m ? Number(m[1]) : 0; };
+        w = dim(attr("width")); h = dim(attr("height"));
+      }
+      if (!isFinite(w) || !isFinite(h) || w <= 0 || h <= 0) throw new Error("This SVG file does not say how big it is, so we cannot size the PNG. Open it in an SVG editor, set its size (the viewBox setting), save it and try again.");
       return { w, h, ratio: h / w };
     }
     const processOne = async file => {
@@ -1446,7 +1458,7 @@ const IMPL = {
         const wEl = $("#width"); if (wEl) wEl.value = Math.round(vbW) || 1024;
         await loadPreview(files[0]);
         updateH();
-      } catch (e) { showError(e.message); }
+      } catch (e) { svgText = ""; ratio = 1; vbW = 0; vbH = 0; showError(e.message); }
     });
     function updateH() { const w = num("#width", 1024); const el = $("#heightOut"); if (el) el.textContent = Math.round(w * ratio) + " px tall"; }
     const wEl = $("#width"); if (wEl) wEl.addEventListener("input", updateH);
@@ -1456,6 +1468,7 @@ const IMPL = {
       if (!svgText) return showError("Pick an SVG file first.");
       busy(btn, true);
       try {
+        ratio = parseSvgSize(svgText).ratio;
         const w = Math.max(16, num("#width", 1024));
         const h = Math.round(w * ratio);
         const blobUrl = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml;charset=utf-8" }));

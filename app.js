@@ -695,15 +695,70 @@ function wireShell(onFiles) {
     } catch (e) {}
     return null;
   }
+  /* Dragged-URL guard: a dropped link must never make this page fetch
+     the visitor's own network (loopback / LAN / link-local / cloud
+     metadata addresses), a huge payload, or a non-image response.
+     Hostnames that resolve to private addresses via DNS cannot be
+     seen from the browser — the literal-host, redirect-target,
+     content-type and size checks below are the enforceable layer. */
+  const MAX_URL_IMAGE_BYTES = 30 * 1024 * 1024;
+  function isBlockedImageHost(rawUrl) {
+    let u;
+    try { u = new URL(rawUrl); } catch (e) { return true; }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return true;
+    if (u.username || u.password) return true;
+    let h = u.hostname.toLowerCase().replace(/\.$/, "");
+    if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".home.arpa")) return true;
+    if (h.startsWith("[") && h.endsWith("]")) h = h.slice(1, -1);
+    if (h.includes(":")) { /* IPv6 literal */
+      if (h === "::" || h === "::1") return true;
+      const mapped = h.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+      if (mapped) return isBlockedImageHost("http://" + mapped[1] + "/");
+      const first = parseInt(h.split(":")[0] || "0", 16);
+      if ((first & 0xfe00) === 0xfc00) return true; /* fc00::/7 unique-local */
+      if ((first & 0xffc0) === 0xfe80) return true; /* fe80::/10 link-local */
+      if ((first & 0xff00) === 0xff00) return true; /* multicast */
+      return false;
+    }
+    const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return false; /* ordinary public hostname */
+    const a = +m[1], b = +m[2];
+    return a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 192 && b === 0) ||
+      (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19));
+  }
+  async function fetchUrlImage(candidate) {
+    if (isBlockedImageHost(candidate)) return null;
+    const resp = await fetch(candidate, { credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!resp.ok) return null;
+    if (resp.url && isBlockedImageHost(resp.url)) return null; /* redirect landed on a private host */
+    const type = (resp.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!type.startsWith("image/")) return null;
+    const declared = parseInt(resp.headers.get("content-length") || "", 10);
+    if (declared > MAX_URL_IMAGE_BYTES) return null;
+    if (!resp.body || !resp.body.getReader) {
+      const b = await resp.blob();
+      return b.size && b.size <= MAX_URL_IMAGE_BYTES ? new Blob([b], { type }) : null;
+    }
+    const reader = resp.body.getReader(), chunks = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_URL_IMAGE_BYTES) { try { await reader.cancel(); } catch (e) {} return null; }
+      chunks.push(value);
+    }
+    return total ? new Blob(chunks, { type }) : null;
+  }
   async function pickFromUrl(url) {
     try {
       let blob = null, usedUrl = url;
       for (const candidate of upgradeUrlCandidates(url)) {
         try {
-          const resp = await fetch(candidate);
-          if (!resp.ok) continue;
-          const b = await resp.blob();
-          if (!b.size) continue;
+          const b = await fetchUrlImage(candidate);
+          if (!b) continue;
           blob = b; usedUrl = candidate; break;
         } catch (e) { /* try the next candidate */ }
       }

@@ -32,6 +32,11 @@ function icon(name, size) {
   return '<svg width="' + (size || 30) + '" height="' + (size || 30) + '" viewBox="0 0 24 24" fill="none" stroke="var(--accent3)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS["img-arrow"]) + "</svg>";
 }
 
+/* cspEval pages (bulk tools, HEIC tools, home) keep 'unsafe-eval':
+   heic2any's libheif/Emscripten build evaluates JS strings and HEIC
+   decode hangs without it (proven 2026-12-25 security suite). Every
+   other page ships without it. Dropping it site-wide needs a HEIC
+   decoder that does not eval. */
 function head(o, pfx) {
   const P = pfx == null ? "../" : pfx;
   const ld = o.ld ? '<script type="application/ld+json">' + JSON.stringify(o.ld) + "</script>" : "";
@@ -150,7 +155,7 @@ function footer(P, withToolsData) {
 <details class="footall"><summary>All 32 tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details>
 </div></footer>
 ${withToolsData ? `<script src="${P}tools-data.js"></script>` : ""}
-<script src="${P}app.js?v=165"></script>
+<script src="${P}app.js?v=166"></script>
 </body></html>`;
 }
 

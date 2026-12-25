@@ -2,7 +2,7 @@
 /* ImageStow offline shell. Network-first for pages/code so a new release is
    never masked by a stale cache; cache is only the offline fallback.
    Bump CACHE when the shell list changes. */
-const CACHE = "imagestow-shell-v3";
+const CACHE = "imagestow-shell-v4";
 const SHELL = ["./", "./styles.css", "./app.js", "./tools-data.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./favicon.ico"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));

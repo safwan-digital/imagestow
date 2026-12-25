@@ -68,8 +68,8 @@ ${ogUrl}
 <link rel="icon" type="image/png" sizes="32x32" href="${P}favicon-32.png">
 <link rel="apple-touch-icon" href="${P}apple-touch-icon.png">
 <link rel="manifest" href="${P}manifest.json">
-<link rel="stylesheet" href="${P}styles.css?v=170">
-<script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark'||(_t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<link rel="stylesheet" href="${P}styles.css?v=171">
+<script>try{var _t=localStorage.getItem('imagestow-theme');if(_t==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>
 /* Analytics: Google Analytics (G-JVKBLYBEDG) + Microsoft Clarity (zfqhjlmxb3), ImageStow's own properties — never PDFStow's IDs.
    Error tracking: Sentry (ImageStow project 4512469030469632) — errors only, no session replay, no tracing,
@@ -130,7 +130,7 @@ function header(P) {
   const home = P === "" ? "./" : P;
   return `<a class="skip" href="#main">Skip to the tool</a><header class="site"><div class="wrap">
 <a class="logo" href="${home}"><img src="${P}logo-68.png" alt="" width="34" height="34"><span class="wordmark">Image<span class="stow">Stow</span></span></a>
-<nav><a href="${P}#tools">Tools</a><a class="cta" href="${P}#popular">Start free</a><a class="nav-extra" href="${P}compress-image/">Compress</a><a class="nav-extra" href="${P}heic-to-jpg/">HEIC to JPG</a><a href="${P}about/">About</a><a href="${P}privacy/">Privacy</a>
+<nav><a href="${P}#tools">Tools</a><a class="cta" href="${P}#tools">All tools</a><a class="nav-extra" href="${P}compress-image/">Compress</a><a class="nav-extra" href="${P}heic-to-jpg/">HEIC to JPG</a><a href="${P}about/">About</a><a href="${P}privacy/">Privacy</a>
 <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="tb-ico ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="tb-ico ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span class="tb-label">Dark</span></button></nav>
 </div></header>`;
 }
@@ -143,19 +143,23 @@ function renderGuide(g) {
 }
 function footer(P, withToolsData) {
   const home = P === "" ? "./" : P;
-  return `<footer class="site"><div class="wrap">
-<div class="footbrand"><img src="${P}logo-68.png" alt="ImageStow logo" width="40" height="40"><b>Image<span>Stow</span></b></div>
-<p class="foottrust"><strong>Private by design.</strong> Your files never leave your device. Free, no sign-up, no uploads.</p>
-<nav class="footlinks" aria-label="Footer"><a href="${home}#tools">All tools</a><a href="${P}about/">About</a><a href="${P}about/#how-it-works">How it works</a><a href="${P}privacy/">Privacy</a><a href="${P}terms/">Terms</a><a href="${P}contact/">Contact</a><a href="${P}sitemap.xml">Sitemap</a><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a></nav>
+  return `<footer class="site"><div class="fgrid">
+<div><div class="footbrand"><img src="${P}logo-68.png" alt="ImageStow logo" width="40" height="40"><b>Image<span>Stow</span></b></div>
+<p class="foottrust">Private image tools by Safwan Digital. Your files never leave your device.</p>
+<nav class="footcol" aria-label="Social"><a href="https://www.instagram.com/safwan.digital" target="_blank" rel="noopener">Instagram</a></nav></div>
+<div><h4>Tools</h4><nav class="footcol" aria-label="Popular tools"><a href="${P}compress-image/">Compress Image</a><a href="${P}heic-to-jpg/">HEIC to JPG</a><a href="${P}resize-image/">Resize Image</a><a href="${P}jpg-to-png/">JPG to PNG</a><a href="${home}#tools">All 32+ tools</a></nav>
+<details class="footall"><summary>All 32 tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details></div>
+<div><h4>Company</h4><nav class="footcol" aria-label="Company"><a href="${P}about/">About</a><a href="${P}contact/">Contact</a><a href="https://pdfstow.com/">PDFStow</a></nav></div>
+<div><h4>Trust</h4><nav class="footcol" aria-label="Trust"><a href="${P}privacy/">Privacy</a><a href="${P}terms/">Terms</a><a href="${P}about/#how-it-works">How it works</a><a href="${P}sitemap.xml">Sitemap</a></nav>
 <div class="footstores">
 <a class="footstore" href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener" aria-label="ImageStow on the Chrome Web Store"><span class="footstore-ic"><img src="${P}assets/chrome-logo.svg" alt="" width="28" height="28"></span><small>Chrome</small></a>
 <a class="footstore" href="https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/" target="_blank" rel="noopener" aria-label="ImageStow on Firefox Add-ons"><span class="footstore-ic"><img src="${P}assets/firefox-logo.svg" alt="" width="28" height="28"></span><small>Firefox</small></a>
+</div></div>
 </div>
 <p class="footcredit">ImageStow by <a href="https://safwan.digital">Safwan Digital</a> · Free forever<br><a href="https://pdfstow.com/">PDFStow</a> — free PDF tools</p>
-<details class="footall"><summary>All 32 tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details>
-</div></footer>
+</footer>
 ${withToolsData ? `<script src="${P}tools-data.js"></script>` : ""}
-<script src="${P}app.js?v=167"></script>
+<script src="${P}app.js?v=168"></script>
 </body></html>`;
 }
 
@@ -287,23 +291,21 @@ function homePage() {
   const ld = [{ "@context": "https://schema.org", "@type": "WebSite", "@id": BASE + "/#website", name: "ImageStow", alternateName: ["Image Stow", "imagestow.com"], url, inLanguage: "en", publisher: { "@id": BASE + "/#organization" } }, { "@context": "https://schema.org", "@type": "Organization", "@id": BASE + "/#organization", name: "ImageStow", alternateName: ["Image Stow", "imagestow.com"], url, logo: BASE + "/icon-512.png", description: "ImageStow (also written Image Stow) is a free online image tools website at imagestow.com. Its 32+ tools compress, resize, convert and edit images in the browser with no upload and no sign-up.", sameAs: ["https://github.com/safwan-digital/imagestow", "https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf", "https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/"], parentOrganization: { "@type": "Organization", name: "Safwan.Digital", url: "https://safwan.digital" } }, { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "ImageStow", alternateName: ["Image Stow", "imagestow.com"], keywords: "ImageStow, Image Stow, imagestow.com, free image tools online, image tools no upload, compress image to 200KB, HEIC to JPG online free, iLoveIMG alternative", url, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, description: "Free image tools — compress, resize, convert and edit images right in your browser. Private by design: files never leave your device. No sign-up.", sameAs: ["https://github.com/safwan-digital/imagestow", "https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf", "https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/"], publisher: { "@type": "Organization", name: "Safwan.Digital", url: "https://safwan.digital" } }, { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [ { "@type": "Question", name: "What is ImageStow?", acceptedAnswer: { "@type": "Answer", text: "ImageStow (also written Image Stow) is the free online image tools website at imagestow.com. It has 32+ tools to compress, resize, convert and edit images, all running in your browser with no upload and no sign-up." } }, { "@type": "Question", name: "Is ImageStow free, and does it upload my photos?", acceptedAnswer: { "@type": "Answer", text: "Yes, ImageStow is free with no sign-up. No, it does not upload your photos: every tool runs on your own device." } }, { "@type": "Question", name: "How do I compress an image to 200KB with ImageStow?", acceptedAnswer: { "@type": "Answer", text: "Open the ImageStow Compress to a Target Size tool, add your image, choose 200 KB (or 100 KB or 50 KB), and download the smaller copy." } } ] }];
   const POPULAR = ["compress-image","compress-to-size","heic-to-jpg","jpg-to-png","resize-image","remove-metadata"];
   const card = t => `<a class="card" data-slug="${t.slug}" data-cat="${t.cat}" href="${t.slug}/"><span class="ic">${icon(t.icon)}</span><span class="ctext"><h3>${t.name}</h3><p>${t.desc}</p></span></a>`;
-  const tabs = `<div class="tabs" role="group" aria-label="Tool categories"><button type="button" class="tabbtn on" data-cat="all" aria-pressed="true">All</button>${CATS.map(c=>`<button type="button" class="tabbtn" data-cat="${c.id}" aria-pressed="false">${c.name}</button>`).join("")}</div>`;
-  const sections = `<section class="cat" id="popular"><div class="shead"><h2>Popular tools</h2><p class="hint">Tap one to start.</p></div><div class="grid popgrid">${POPULAR.map(x=>card(bySlug[x])).join("\n")}</div></section>`
-    + `<section class="cat" id="all-tools"><div class="shead"><h2>All tools</h2><span class="count">32+</span><p class="hint">32+ free tools. No counter.</p></div>${tabs}<div class="grid">${TOOLS.map(card).join("\n")}</div></section>`;
+  const sections = `<section class="cat" id="popular"><h2>Popular tools</h2><div class="grid popgrid">${POPULAR.map(x=>card(bySlug[x])).join("\n")}</div></section>`
+    + CATS.map(c=>`<section class="cat"><h2>${c.name}</h2><div class="grid">${TOOLS.filter(t=>t.cat===c.id).map(card).join("\n")}</div></section>`).join("");
   return head({ title: "ImageStow — Free Image Tools Online, Private by Design | imagestow.com", meta: "Free image tools — compress, resize, convert, edit and clean images right in your browser. Private by design: files never leave your device. No sign-up. ImageStow (Image Stow) at imagestow.com: free online image tools with no upload.", url, ld, cspEval: true }, "") + `
 <body data-tool="home-convert" data-multi="1">
 ${header(HPFX)}
 <main id="main">
-<div class="hero">
-<p class="eyebrow">IMAGESTOW.COM · FREE · NO SIGN-UP · NO UPLOADS</p>
-<h1>Every image tool.<br><em>Private. Free.</em></h1>
-<p class="sub">Pick a tool. Drop your image. Done.</p>
-<div class="search-wrap"><input type="search" id="toolSearch" placeholder="Search tools" aria-label="Search tools"><button type="button" class="searchbtn" id="searchBtn">Search</button><div class="search-results hidden" id="searchResults"></div></div>
-<p class="trustline">Your files never leave your device.</p>
-<div class="trustpills"><span>✓ No uploads</span><span>✓ No sign-up</span><span>✓ No limits</span><span>✓ Works on phone</span></div>
+<div class="hero"><div class="hero-grid"><div>
+<p class="eyebrow">Private by design</p>
+<h1>Image tools your<br>files can <em>trust.</em></h1>
+<p class="sub">No uploads. No sign-up. No daily counter. Compress to exact size, convert HEIC photos, and finish on any device.</p>
+<div class="search-wrap"><input type="search" id="toolSearch" placeholder="Search tools — compress, resize, convert…" aria-label="Search tools"><button type="button" class="searchbtn" id="searchBtn">Search</button><div class="search-results hidden" id="searchResults"></div></div>
+<div class="checks"><span>✓ Files stay on device</span><span>✓ Compress to 200KB</span><span>✓ HEIC to JPG</span><span>✓ Phone and desktop</span></div>
 </div>
-<div class="wrap"><div class="tool-shell">
-<h2>Convert an image</h2>
+<div class="tool-shell hero-panel">
+<h2 class="hidden">Convert an image</h2>
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose images, or drop them here</span>
 <span class="small">Paste (Ctrl+V) works too. Private — processed on your device.</span>
@@ -322,7 +324,9 @@ ${header(HPFX)}
 </div>
 </div>
 <div class="result hidden" id="result" aria-live="polite"></div>
-</div></div>
+<div class="rows"><a href="compress-to-size/"><span>Compress to size</span><b class="ok">Under 200 KB</b></a><a href="heic-to-jpg/"><span>HEIC to JPG</span><b class="ok">Ready</b></a><a href="remove-metadata/"><span>Remove metadata</span><b class="ok">Private</b></a></div>
+</div></div></div>
+<div class="wrap"><div class="trust"><span><b>No uploads</b>Files stay on your device</span><span><b>No sign-up</b>Start in seconds</span><span><b>Free, no counter</b>No daily limit</span><span><b>Every format</b>JPG, PNG, WebP, HEIC + more</span></div></div>
 <div class="wrap" id="tools">
 ${sections}
 <section class="copy flush"><details class="howbox"><summary>About ImageStow &amp; extension</summary><div class="howbody"><h2>Take ImageStow into every tab</h2>

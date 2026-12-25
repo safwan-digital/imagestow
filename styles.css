@@ -360,3 +360,69 @@ footer.site .footall>summary{color:#CBD6EA;min-height:44px}
  .searchbtn{padding:0 18px}
  .tool-shell{padding:18px 14px}
 }
+
+/* ===== B Premium Trust exact look mirror (Safwan correction 2026-12-25) ===== */
+body{background:#fff;color:#17233B}
+[data-theme=dark] body{background:#070d1a;color:#F4EEE1}
+.wrap{max-width:1180px;padding-left:24px;padding-right:24px}
+header.site{background:rgba(255,255,255,.96);border-bottom:1px solid #E6EAF2}
+.hero{background:linear-gradient(180deg,#F8F4EC,#fff);padding:64px max(24px,calc((100vw - 1180px)/2 + 24px)) 44px;text-align:left}
+[data-theme=dark] .hero{background:linear-gradient(180deg,#0d1b31,#070d1a)}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center;max-width:1132px;margin:auto}
+.hero .eyebrow{background:none;border:0;padding:0;color:#A67C2E;letter-spacing:.14em;text-transform:uppercase;font-weight:800;font-size:12px}
+.hero h1{font-size:56px;line-height:1.04;letter-spacing:-.035em;margin:14px 0}
+.hero h1 em{color:#A67C2E}
+.hero .sub{font-size:19px;line-height:1.55;color:#52627E;max-width:680px;margin:0 0 22px}
+.search-wrap{max-width:680px;margin:0;border-radius:14px;padding:8px;box-shadow:0 12px 32px rgba(26,54,93,.10);gap:10px}
+.search-wrap input{font-size:16px;padding:10px}
+.searchbtn{border-radius:10px;min-height:48px;padding:0 22px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px;font-weight:650;color:#3B4A66}
+[data-theme=dark] .checks{color:#CBD6EA}
+.hero-panel{background:#fff;border:1px solid #E6EAF2;border-radius:24px;box-shadow:0 24px 60px rgba(26,54,93,.13);padding:24px}
+[data-theme=dark] .hero-panel{background:#0d1b31}
+.drop{border:2px dashed #C5A059;background:#FFF9EC;border-radius:18px;padding:34px}
+[data-theme=dark] .drop{background:#0a1526}
+.rows{margin-top:18px;display:grid;gap:10px}
+.rows a{display:flex;justify-content:space-between;background:#F7F8FB;border-radius:11px;padding:12px 14px;font-size:14px;min-height:48px;align-items:center;color:inherit;text-decoration:none}
+[data-theme=dark] .rows a{background:#122741}
+.rows .ok{color:#15803D;font-weight:800}
+.trust{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0}
+.trust span{background:#F7F8FB;border:1px solid #E6EAF2;border-radius:14px;padding:16px;color:#52627E;font-size:14px}
+[data-theme=dark] .trust span{background:#0d1b31;color:#CBD6EA}
+.trust b{display:block;color:#17233B;font-size:16px;margin-bottom:4px}
+[data-theme=dark] .trust b{color:#fff}
+.cat{margin:38px 0}
+.cat h2,.shead h2{font-size:24px;letter-spacing:-.02em;margin:0 0 16px}
+.grid{grid-template-columns:repeat(3,1fr);gap:14px}
+.card{border:1px solid #E6EAF2;border-radius:16px;padding:18px;background:#fff;min-height:76px}
+[data-theme=dark] .card{background:#0d1b31}
+.card:hover{border-color:#C5A059;box-shadow:0 10px 26px rgba(26,54,93,.09);transform:translateY(-1px)}
+.card h3{font-size:16px}
+.card p{display:block;font-size:13px;color:#687791;line-height:1.35}
+.popgrid{grid-template-columns:repeat(6,1fr);gap:14px}
+.popgrid .card{flex-direction:column;align-items:flex-start;min-height:0;padding:18px;gap:6px}
+.popgrid .card h3{font-size:16px;margin-top:10px}
+.popgrid .card p{font-size:13px}
+footer.site{background:#0F2242;padding:52px max(24px,calc((100vw - 1180px)/2 + 24px)) 26px;margin-top:70px;text-align:left}
+.fgrid{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;gap:34px}
+.fgrid>div{min-width:0}
+footer.site h4{color:#fff;margin:0 0 14px}
+.footcol{display:block}
+.footcol a{display:block;margin:9px 0;color:#CBD6EA;min-height:32px;text-decoration:none}
+footer.site .footbrand{justify-content:flex-start}
+footer.site p.foottrust{margin:14px 0;max-width:340px;line-height:1.6;color:#AFC0DB}
+footer.site .footstores{justify-content:flex-start;margin-top:14px}
+footer.site p.footcredit{border-top:1px solid #29436E;margin-top:34px;padding-top:20px;font-size:13px;color:#93A8C8;max-width:none}
+footer.site .footall>summary{color:#CBD6EA;text-align:left;min-height:44px}
+@media(max-width:760px){
+ .wrap{padding-left:18px;padding-right:18px}
+ .hero{padding:40px 18px 32px}
+ .hero-grid{grid-template-columns:1fr;gap:28px}
+ .hero h1{font-size:40px}.hero .sub{font-size:17px}
+ .trust{grid-template-columns:1fr 1fr}
+ .grid{grid-template-columns:1fr}
+ .popgrid{grid-template-columns:1fr 1fr}
+ .fgrid{grid-template-columns:1fr 1fr}
+ .card p{display:block}
+ header.site nav a:not(.cta){display:none}
+}

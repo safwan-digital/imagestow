@@ -2,6 +2,13 @@
 
 > Free image tools that run 100% in the browser: files are never uploaded, no sign-up. Built by Safwan.Digital. Sister site: PDFStow (PDF tools, same rule).
 
+## Brand names and common searches
+- Official name: ImageStow. Also written: Image Stow. Website: imagestow.com (https://imagestow.com/).
+- Brand + tool: ImageStow compress image, ImageStow HEIC to JPG, ImageStow resize image.
+- Brand + promise: ImageStow free online, ImageStow no upload, free image tools without uploading.
+- Size searches: compress image to 200KB, 100KB, 50KB — on the Compress to a Target Size page.
+- Alternative searches: iLoveIMG alternative.
+
 ## Tools
 - [JPG to PNG](https://imagestow.com/jpg-to-png/): Turn a JPG photo into a PNG file.
 - [PNG to JPG](https://imagestow.com/png-to-jpg/): Turn a PNG into a smaller JPG photo.

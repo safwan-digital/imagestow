@@ -49,6 +49,8 @@ ${robots}<meta name="theme-color" content="#1A365D">
 ${canonical}<meta property="og:title" content="${o.title}">
 <meta property="og:description" content="${o.meta}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="ImageStow">
+<meta name="application-name" content="ImageStow">
 ${ogUrl}
 <meta property="og:image" content="${BASE}/og-image.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -148,7 +150,7 @@ function footer(P, withToolsData) {
 <details class="footall"><summary>All 32 tools</summary><nav class="foottools" aria-label="All tools">${TOOLS.map(t=>'<a href="'+P+t.slug+'/">'+t.name+'</a>').join("")}</nav></details>
 </div></footer>
 ${withToolsData ? `<script src="${P}tools-data.js"></script>` : ""}
-<script src="${P}app.js?v=164"></script>
+<script src="${P}app.js?v=165"></script>
 </body></html>`;
 }
 
@@ -248,7 +250,7 @@ function toolPage(t) {
 ${header(HPFX)}
 <main id="main">
 <div class="tool-head">
-<p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p><h1>${t.name}</h1><p class="trustline">Your files never leave your device.</p></div>
+<p class="eyebrow">IMAGESTOW.COM · FREE · NO SIGN-UP · NO UPLOADS</p><h1>${t.name}</h1><p class="trustline">Your files never leave your device.</p></div>
 <div class="wrap"><div class="tool-shell">
 <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
 <span class="big">Tap to choose ${t.multiple ? "images" : "an image"}, or drop ${t.multiple ? "them" : "it"} here</span>
@@ -277,17 +279,17 @@ ${footer(HPFX)}`;
 function homePage() {
   const HPFX = "";
   const url = BASE + "/";
-  const ld = [{ "@context": "https://schema.org", "@type": "SoftwareApplication", name: "ImageStow", url, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, description: "Free image tools — compress, resize, convert and edit images right in your browser. Private by design: files never leave your device. No sign-up.", publisher: { "@type": "Organization", name: "Safwan.Digital", url: "https://safwan.digital" } }];
+  const ld = [{ "@context": "https://schema.org", "@type": "WebSite", "@id": BASE + "/#website", name: "ImageStow", alternateName: ["Image Stow", "imagestow.com"], url, inLanguage: "en", publisher: { "@id": BASE + "/#organization" } }, { "@context": "https://schema.org", "@type": "Organization", "@id": BASE + "/#organization", name: "ImageStow", alternateName: ["Image Stow", "imagestow.com"], url, logo: BASE + "/icon-512.png", description: "ImageStow (also written Image Stow) is a free online image tools website at imagestow.com. Its 32+ tools compress, resize, convert and edit images in the browser with no upload and no sign-up.", sameAs: ["https://github.com/safwan-digital/imagestow", "https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf", "https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/"], parentOrganization: { "@type": "Organization", name: "Safwan.Digital", url: "https://safwan.digital" } }, { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "ImageStow", alternateName: ["Image Stow", "imagestow.com"], keywords: "ImageStow, Image Stow, imagestow.com, free image tools online, image tools no upload, compress image to 200KB, HEIC to JPG online free, iLoveIMG alternative", url, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, description: "Free image tools — compress, resize, convert and edit images right in your browser. Private by design: files never leave your device. No sign-up.", sameAs: ["https://github.com/safwan-digital/imagestow", "https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf", "https://addons.mozilla.org/en-US/firefox/addon/imagestow-image-converter/"], publisher: { "@type": "Organization", name: "Safwan.Digital", url: "https://safwan.digital" } }, { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [ { "@type": "Question", name: "What is ImageStow?", acceptedAnswer: { "@type": "Answer", text: "ImageStow (also written Image Stow) is the free online image tools website at imagestow.com. It has 32+ tools to compress, resize, convert and edit images, all running in your browser with no upload and no sign-up." } }, { "@type": "Question", name: "Is ImageStow free, and does it upload my photos?", acceptedAnswer: { "@type": "Answer", text: "Yes, ImageStow is free with no sign-up. No, it does not upload your photos: every tool runs on your own device." } }, { "@type": "Question", name: "How do I compress an image to 200KB with ImageStow?", acceptedAnswer: { "@type": "Answer", text: "Open the ImageStow Compress to a Target Size tool, add your image, choose 200 KB (or 100 KB or 50 KB), and download the smaller copy." } } ] }];
   const POPULAR = ["compress-image","compress-to-size","heic-to-jpg","jpg-to-png","resize-image","remove-metadata"];
   const card = t => `<a class="card" data-slug="${t.slug}" href="${t.slug}/"><span class="ic">${icon(t.icon)}</span><span class="ctext"><h3>${t.name}</h3><p>${t.desc}</p></span></a>`;
   const sections = `<section class="cat" id="popular"><div class="shead"><h2>Popular</h2></div><div class="grid">${POPULAR.map(x=>card(bySlug[x])).join("\n")}</div></section>`
     + `<section class="cat" id="all-tools"><div class="shead"><h2>All tools</h2><span class="count">32+</span></div><div class="grid">${TOOLS.filter(t=>!POPULAR.includes(t.slug)).map(card).join("\n")}</div></section>`;
-  return head({ title: "ImageStow — Free Image Tools Online, Private by Design", meta: "Free image tools — compress, resize, convert, edit and clean images right in your browser. Private by design: files never leave your device. No sign-up.", url, ld, cspEval: true }, "") + `
+  return head({ title: "ImageStow — Free Image Tools Online, Private by Design | imagestow.com", meta: "Free image tools — compress, resize, convert, edit and clean images right in your browser. Private by design: files never leave your device. No sign-up. ImageStow (Image Stow) at imagestow.com: free online image tools with no upload.", url, ld, cspEval: true }, "") + `
 <body data-tool="home-convert" data-multi="1">
 ${header(HPFX)}
 <main id="main">
 <div class="hero">
-<p class="eyebrow">FREE · NO SIGN-UP · NO UPLOADS</p>
+<p class="eyebrow">IMAGESTOW.COM · FREE · NO SIGN-UP · NO UPLOADS</p>
 <h1>Every image tool.<br><em>Private. Free.</em></h1>
 <div class="search-wrap"><input type="search" id="toolSearch" placeholder="Search tools — try “compress”" aria-label="Search tools"><div class="search-results hidden" id="searchResults"></div></div>
 <p class="trustline">Your files never leave your device.</p>
@@ -318,6 +320,8 @@ ${sections}
 <section class="copy flush"><details class="howbox"><summary>About ImageStow &amp; extension</summary><div class="howbody"><h2>Take ImageStow into every tab</h2>
 <p>The free ImageStow extension for Chrome puts this converter in your browser: right-click any image on a page to convert or resize it on the spot — no new tab, and no upload. The work happens in your browser, exactly like here.</p>
 <p><a class="btn" href="https://chromewebstore.google.com/detail/lipoilendjgigeahiekkdldjdbdnngcf" target="_blank" rel="noopener">Get the free extension for Chrome</a></p>
+<h2>What is ImageStow?</h2>
+<p>ImageStow — sometimes written “Image Stow” — is this website, <a href="./">imagestow.com</a>: free online image tools with no upload. People use ImageStow to <a href="compress-to-size/">compress an image to 200KB</a> (or 100KB, 50KB), <a href="heic-to-jpg/">convert HEIC to JPG online free</a>, resize photos, remove metadata and make passport photos. Is ImageStow free? Yes — every tool, no account, no watermark. Looking for an iLoveIMG alternative that never uploads your photos? That is exactly what ImageStow is built for.</p>
 <h2>Why your photos stay private here</h2>
 <p>Most free image sites make you upload your photo to their server before they will touch it. ImageStow does the work inside your browser instead — the same technology that shows you this page also compresses and converts your images. Close the tab and nothing remains. There is no account, no upload queue and no copy of your picture anywhere but your device.</p>
 <h2>The most-loved tools</h2>
@@ -330,7 +334,7 @@ ${footer(HPFX, true)}`;
 function prosePage(slug, title, meta, h1, bodyHtml) {
   const HPFX = "../";
   const url = BASE + "/" + slug + "/";
-  const ld = [{ "@context": "https://schema.org", "@type": "WebPage", name: title, url, description: meta, isPartOf: { "@type": "WebSite", name: "ImageStow", url: BASE + "/" } }];
+  const ld = [{ "@context": "https://schema.org", "@type": "WebPage", name: title, url, description: meta, isPartOf: { "@type": "WebSite", name: "ImageStow", alternateName: ["Image Stow", "imagestow.com"], url: BASE + "/" } }];
   return head({ title, meta, url, ld }, "../") + `
 <body>
 ${header(HPFX)}
@@ -376,6 +380,11 @@ write("about/index.html", prosePage("about", "About ImageStow — Free Image Too
 <p>There is no server doing the work. When you pick a file, your own browser reads it, the tool runs in the page, and the result comes back to you as a download. Close the tab and the picture is gone from the page's memory. That design has honest limits: a browser cannot read every rare file variant — a few kinds of HEIC photo are the known example — and very large files depend on how much memory your device has. When a tool here cannot do something, it says so plainly instead of pretending.</p>
 <h2>What is coming</h2>
 <p>A background remover is planned — the one popular tool ImageStow does not have yet. It needs a heavier model than the other tools use, and it will only be added when it can run privately in the browser, like everything else here. No date is promised; it ships when it works properly.</p>
+<h2>ImageStow, Image Stow, imagestow.com — same thing</h2>
+<p>ImageStow lives at <a href="https://imagestow.com/">imagestow.com</a>. Some people write it with a space — “Image Stow”. Either way, it is this site: free online image tools that run in your browser with no upload and no sign-up. Popular starting points are <a href="/compress-to-size/">compress image to 200KB</a>, <a href="/heic-to-jpg/">HEIC to JPG online free</a> and <a href="/remove-metadata/">remove photo metadata</a>.</p>
+<h2>Questions about ImageStow</h2>
+<p><strong>What is ImageStow?</strong> A free set of 32+ online image tools at imagestow.com that never upload your photos.</p>
+<p><strong>Is ImageStow free?</strong> Yes. All tools are free, with no account and no watermark.</p>
 <h2>The Stow family</h2>
 <p>ImageStow's sister site is <a href="https://pdfstow.com/">PDFStow</a>, free PDF tools built on the same rule: the work happens on your device, private by design.</p>
 <p>Both are built by <a href="https://safwan.digital">Safwan.Digital</a>.</p>`));
@@ -409,7 +418,7 @@ write("404.html", head({ title: "Page not found — ImageStow", meta: "That page
 const urls = ["/", ...TOOLS.map(t => "/" + t.slug + "/"), "/privacy/", "/about/", "/terms/", "/contact/"];
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` + urls.map(u => `<url><loc>${BASE}${u}</loc></url>`).join("\n") + "\n</urlset>\n");
 write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${BASE}/sitemap.xml\n`);
-write("llms.txt", `# ImageStow — Free Image Tools, Private by Design\n\n> Free image tools that run 100% in the browser: files are never uploaded, no sign-up. Built by Safwan.Digital. Sister site: PDFStow (PDF tools, same rule).\n\n## Tools\n` + TOOLS.map(t => `- [${t.name}](${BASE}/${t.slug}/): ${t.desc}`).join("\n") + `\n\n## Pages\n- [About](${BASE}/about/)\n- [Privacy](${BASE}/privacy/)\n- [Terms](${BASE}/terms/)\n- [Contact](${BASE}/contact/)\n`);
+write("llms.txt", `# ImageStow — Free Image Tools, Private by Design\n\n> Free image tools that run 100% in the browser: files are never uploaded, no sign-up. Built by Safwan.Digital. Sister site: PDFStow (PDF tools, same rule).\n\n## Brand names and common searches\n- Official name: ImageStow. Also written: Image Stow. Website: imagestow.com (https://imagestow.com/).\n- Brand + tool: ImageStow compress image, ImageStow HEIC to JPG, ImageStow resize image.\n- Brand + promise: ImageStow free online, ImageStow no upload, free image tools without uploading.\n- Size searches: compress image to 200KB, 100KB, 50KB — on the Compress to a Target Size page.\n- Alternative searches: iLoveIMG alternative.\n\n## Tools\n` + TOOLS.map(t => `- [${t.name}](${BASE}/${t.slug}/): ${t.desc}`).join("\n") + `\n\n## Pages\n- [About](${BASE}/about/)\n- [Privacy](${BASE}/privacy/)\n- [Terms](${BASE}/terms/)\n- [Contact](${BASE}/contact/)\n`);
 write("manifest.json", JSON.stringify({ name: "ImageStow — Free Image Tools", short_name: "ImageStow", description: "Free image tools in your browser. Private by design.", start_url: ".", scope: ".", display: "standalone", background_color: "#f8f4ec", theme_color: "#1A365D", icons: [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }, { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }] }, null, 2));
 write("tools-data.js", "window.ISTOOLS = " + JSON.stringify(TOOLS.map(t => ({ slug: t.slug, name: t.name, cat: t.cat, desc: t.desc, keys: t.keys }))) + ";\n");
 console.log("DONE:", TOOLS.length, "tools,", urls.length, "sitemap URLs");

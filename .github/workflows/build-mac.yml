@@ -1,0 +1,31 @@
+name: Build Mac app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['mac-app/**', '.github/workflows/build-mac.yml']
+permissions:
+  contents: read
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copy icon
+        run: cp icon-512.png mac-app/src-tauri/icons/icon.png || true
+      - name: Install Tauri CLI
+        working-directory: mac-app
+        run: npm install
+      - name: Build universal DMG
+        working-directory: mac-app
+        run: npx tauri build --target universal-apple-darwin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac-app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error

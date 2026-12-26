@@ -474,3 +474,9 @@ footer .fgrid,footer p.footcredit{display:none}
 .footmobile .footstore-ic{width:min(52px,100%);height:auto;aspect-ratio:1;border-radius:14px;margin:0 auto;background:rgba(255,255,255,.05);border:1px solid rgba(197,160,89,.4);display:flex;align-items:center;justify-content:center}
 .footmobile .footstore small{display:block;margin-top:6px;font-size:10.5px;color:#CBD6EA;text-align:center}
 }
+/* footer alignment fix 2026-12-26 */
+footer.site .fgrid{text-align:left;align-items:start}
+footer.site .fgrid .footbrand,footer.site .fgrid .footcol,footer.site .fgrid h4{text-align:left;justify-content:flex-start}
+footer.site .fgrid .footall,footer.site .fgrid .footall>summary{text-align:left;margin-left:0}
+footer.site .fgrid .foottools{justify-content:flex-start}
+footer.site .footstores{justify-content:flex-start}

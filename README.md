@@ -6,7 +6,7 @@ ImageStow is a complete image toolkit in the spirit of the classic online image 
 
 > 🔒 **100% client-side. Your files are never uploaded — everything runs in your browser.** No login, no storage — processing happens entirely on your device. (The honest details are on the site's Privacy page, `/privacy/`.)
 
-## ✨ 25 working tools
+## ✨ Main tools
 
 **Convert:** JPG to PNG · PNG to JPG · JPG to WebP · PNG to WebP · WebP to JPG · WebP to PNG · HEIC to JPG · SVG to PNG · Images to PDF
 **Compress & Resize:** Compress Image · Compress to a Target Size (200 KB / 100 KB / 50 KB / custom) · Bulk Compress (ZIP) · Resize Image · Resize for Social Media · Passport Photo Size

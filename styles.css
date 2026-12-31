@@ -480,3 +480,28 @@ footer.site .fgrid .footbrand,footer.site .fgrid .footcol,footer.site .fgrid h4{
 footer.site .fgrid .footall,footer.site .fgrid .footall>summary{text-align:left;margin-left:0}
 footer.site .fgrid .foottools{justify-content:flex-start}
 footer.site .footstores{justify-content:flex-start}
+/* Homepage P0 mobile clarity 2026-12-31 (Safwan approved): dropzone first action, search secondary, category cards like popular */
+.rows a::after{content:"›";font-size:22px;line-height:1;color:#A67C2E;font-weight:800;margin-left:8px}
+.rows a b{margin-left:auto}
+@media(max-width:760px){
+ .hero{padding:24px 18px 26px}
+ .hero-grid{display:flex;flex-direction:column;gap:16px}
+ .hero-grid>div:first-child{display:contents}
+ .hero .eyebrow{order:1;margin:0}
+ .hero h1{order:2;font-size:34px;margin:0}
+ .hero .sub{order:3;font-size:16px;line-height:1.45;margin:0}
+ .hero-panel{order:4;width:100%;padding:16px}
+ .hero .search-wrap{order:5;width:100%;padding:5px;box-shadow:none}
+ .hero .search-wrap input{min-height:44px;font-size:15px}
+ .hero .searchbtn{min-height:42px;padding:0 16px}
+ .hero .checks{order:6;width:100%;margin-top:2px;gap:7px 12px;font-size:13.5px}
+ .drop{padding:24px 16px}
+ .drop .big{display:block;background:#1A365D;color:#fff;border-radius:12px;padding:14px 16px;font-size:18px;line-height:1.3}
+ .paste-hint{display:none}
+ .grid,.popgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .card,.popgrid .card{flex-direction:column;align-items:flex-start;gap:8px;padding:16px;min-height:0}
+ .card .ic{width:42px;height:42px}
+ .card .ctext{min-width:0;width:100%}
+ .card h3,.popgrid .card h3{font-size:16px;margin:2px 0 4px;overflow-wrap:normal;word-break:normal;hyphens:none}
+ .card p,.popgrid .card p{display:block;font-size:13px;line-height:1.4;overflow-wrap:normal;word-break:normal}
+}

@@ -57,13 +57,13 @@ ${canonical}<meta property="og:title" content="${o.title}">
 <meta property="og:site_name" content="ImageStow">
 <meta name="application-name" content="ImageStow">
 ${ogUrl}
-<meta property="og:image" content="${BASE}/og-image.svg?v=2">
+<meta property="og:image" content="${BASE}/og-image.png?v=3">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ImageStow — free online image tools that keep your files private">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${o.title}">
 <meta name="twitter:description" content="${o.meta}">
-<meta name="twitter:image" content="${BASE}/og-image.svg?v=2">
+<meta name="twitter:image" content="${BASE}/og-image.png?v=3">
 <link rel="icon" href="${P}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="${P}favicon-32.png">
 <link rel="apple-touch-icon" href="${P}apple-touch-icon.png">
